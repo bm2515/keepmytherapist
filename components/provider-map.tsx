@@ -7,9 +7,9 @@ import { locations } from "../lib/model";
 
 export function pinColor(match: Match) {
   if (match.inNetwork) {
-    return match.provider.openingDays === null ? "#64748B" : "#0D7A5F";
+    return match.provider.openingDays === null ? "#9C948D" : "#00A878";
   }
-  return match.provider.openingDays === null ? "#64748B" : "#D97706";
+  return match.provider.openingDays === null ? "#9C948D" : "#F47D31";
 }
 
 export default function ProviderMap({
@@ -69,11 +69,11 @@ export default function ProviderMap({
       label.textContent = `${provider.name} (${match.fit ?? 0}% fit)`;
       if (focused) {
         L.circleMarker([provider.lat, provider.lng], {
-          radius: 18,
+          radius: 19,
           color: pinColor(match),
           weight: 2,
           fillColor: pinColor(match),
-          fillOpacity: 0.2,
+          fillOpacity: 0.22,
           interactive: false,
         }).addTo(pins);
       }

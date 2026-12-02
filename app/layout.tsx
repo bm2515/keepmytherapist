@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Nunito, Plus_Jakarta_Sans } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
@@ -9,16 +9,16 @@ const sans = Plus_Jakarta_Sans({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const display = Fraunces({
+const display = Nunito({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["500", "600", "700"],
+  weight: ["600", "700", "800", "900"],
 });
 
 export const metadata: Metadata = {
-  title: "Keep My Therapist | Find care that fits",
+  title: "Keep My Therapist | Therapy that fits, without the insurance maze",
   description:
-    "Explore therapist matches, compare real session costs, and build a strong single case agreement when the right therapist is out of network.",
+    "Find a therapist who fits your life, see real session costs, and build a state-law-backed single case agreement when your network falls short.",
 };
 
 export default function RootLayout({

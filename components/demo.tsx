@@ -15,18 +15,18 @@ import {
   Copy,
   ExternalLink,
   FileText,
-  Flame,
   Globe,
   HeartHandshake,
   Info,
   MapPin,
+  Play,
   Printer,
   RotateCcw,
   Scale,
   Search,
-  ShieldCheck,
   Sparkles,
   Stethoscope,
+  Sun,
   Trophy,
   UserCheck,
   Users,
@@ -92,31 +92,70 @@ const emptyNeeds: Needs = {
 
 const QUICK_STATES = ["NY", "CA", "NJ", "CT", "IL", "MA", "TX", "FL"];
 
+const HOW_IT_WORKS = [
+  {
+    num: "01",
+    title: "Find your real fit",
+    body: "Match on specialty, language, in-person care, and neighborhood across NYC.",
+    bg: "var(--surface-sun)",
+    iconBg: "#ffc20e",
+    iconColor: "#5c3d00",
+    icon: Search,
+  },
+  {
+    num: "02",
+    title: "Prove the network gap",
+    body: "Filter your insurer's directory step by step to show zero usable in-network openings.",
+    bg: "var(--surface-sky)",
+    iconBg: "#0061ef",
+    iconColor: "#ffffff",
+    icon: ClipboardList,
+  },
+  {
+    num: "03",
+    title: "Apply your state law",
+    body: "Cite the exact access rule for your state, like NY's 10-day wait and 3-day reply clock.",
+    bg: "var(--surface-lavender)",
+    iconBg: "#6c5ce7",
+    iconColor: "#ffffff",
+    icon: Scale,
+  },
+  {
+    num: "04",
+    title: "Assemble your packet",
+    body: "Generate a ready-to-edit request letter, call log, and therapist note checklist.",
+    bg: "var(--surface-mint)",
+    iconBg: "#00a878",
+    iconColor: "#ffffff",
+    icon: FileText,
+  },
+] as const;
+
 const POWER_UPS = [
   {
     id: "calls",
     title: "Log 3 in-network calls",
-    detail: "Record dates, names, and wait times showing no usable opening",
+    detail: "Dates, names, and wait times showing no usable opening",
     points: 12,
   },
   {
     id: "clinical",
     title: "Therapist clinical note",
-    detail: "Short letter explaining why this exact modality is medically needed",
+    detail: "Short note explaining why this exact modality is needed",
     points: 10,
   },
   {
     id: "travel",
     title: "Document transit time",
-    detail: "Screenshot commute time to the nearest participating options",
+    detail: "Commute time to the nearest participating options",
     points: 8,
   },
 ] as const;
 
 const PLAN_TYPE_INFO: Record<PlanType, { tag: string; hint: string }> = {
-  PPO: { tag: "Flexible", hint: "Often includes partial OON reimbursement" },
-  EPO: { tag: "In-network only", hint: "No standard OON benefit; SCA is key" },
-  HMO: { tag: "Managed network", hint: "Needs network exception for OON care" },
+  PPO: { tag: "Flexible", hint: "Partial OON benefits" },
+  EPO: { tag: "In-network only", hint: "SCA unlocks coverage" },
+  HMO: { tag: "Strict network", hint: "Needs an exception" },
 };
 
 const FUNDING_INFO = [
@@ -124,46 +163,97 @@ const FUNDING_INFO = [
     id: "fully-insured" as const,
     label: "Fully insured",
     badge: "State law applies",
-    hint: "Covered by NY 3-day access rules",
   },
   {
     id: "self-funded" as const,
     label: "Self-funded (ERISA)",
     badge: "Federal rules",
-    hint: "Common at large employers",
   },
   {
     id: "unknown" as const,
     label: "Not sure yet",
-    badge: "Check card",
-    hint: "We will note this in your draft",
+    badge: "We will note it",
   },
 ];
+
+function HeadspaceArt() {
+  return (
+    <svg
+      viewBox="0 0 360 220"
+      fill="none"
+      className="w-full max-w-[330px] h-auto select-none"
+      aria-hidden="true"
+    >
+      {/* Soft warm sky backdrop */}
+      <rect width="360" height="220" rx="28" fill="#FFF4D2" />
+      {/* Soft clouds */}
+      <circle cx="72" cy="64" r="24" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="96" cy="58" r="30" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="122" cy="66" r="20" fill="#FFFFFF" opacity="0.85" />
+      <circle cx="272" cy="52" r="18" fill="#FFFFFF" opacity="0.75" />
+      <circle cx="292" cy="48" r="22" fill="#FFFFFF" opacity="0.75" />
+      {/* Gentle hills */}
+      <path
+        d="M0 175 C70 132, 155 142, 225 170 C275 190, 320 155, 360 165 L360 220 L0 220 Z"
+        fill="#FFE0B5"
+      />
+      <path
+        d="M0 192 C95 162, 195 174, 360 190 L360 220 L0 220 Z"
+        fill="#F8B57A"
+      />
+      {/* Smiling Headspace-style sun orb */}
+      <circle cx="185" cy="112" r="52" fill="#F47D31" />
+      <circle cx="185" cy="112" r="64" stroke="#FFC20E" strokeWidth="4" strokeDasharray="8 10" opacity="0.65" />
+      {/* Calm happy eyes & smile */}
+      <path
+        d="M166 108 C169 103, 175 103, 178 108"
+        stroke="#2B2523"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M192 108 C195 103, 201 103, 204 108"
+        stroke="#2B2523"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M174 123 C180 130, 190 130, 196 123"
+        stroke="#2B2523"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      {/* Rosy cheeks */}
+      <circle cx="162" cy="118" r="5" fill="#FF9E66" opacity="0.9" />
+      <circle cx="208" cy="118" r="5" fill="#FF9E66" opacity="0.9" />
+    </svg>
+  );
+}
 
 function matchStatus(match: Match) {
   if (match.inNetwork && match.provider.openingDays !== null) {
     return {
       label: `In network · ${match.provider.openingDays}d wait`,
-      tone: "emerald",
+      tone: "mint",
     };
   }
   if (match.inNetwork) {
-    return { label: "In network · Full", tone: "slate" };
+    return { label: "In network · Full", tone: "stone" };
   }
   if (match.provider.openingDays === null) {
-    return { label: "Out of network · Full", tone: "slate" };
+    return { label: "Out of network · Full", tone: "stone" };
   }
   return {
     label: `Out of network · ${match.provider.openingDays}d wait`,
-    tone: "amber",
+    tone: "orange",
   };
 }
 
 function tierForScore(score: number) {
-  if (score >= 85) return { label: "SCA Ready", color: "#0d7a5f", bg: "#e6f5ef" };
-  if (score >= 70) return { label: "Strong Case", color: "#0d7a5f", bg: "#e6f5ef" };
-  if (score >= 45) return { label: "Competitive", color: "#4f46e5", bg: "#eef2ff" };
-  return { label: "Building", color: "#d97706", bg: "#fef3c7" };
+  if (score >= 85) return { label: "SCA Ready", color: "#00a878", bg: "#e6f7f1" };
+  if (score >= 70) return { label: "Strong Case", color: "#00a878", bg: "#e6f7f1" };
+  if (score >= 45) return { label: "Competitive", color: "#f47d31", bg: "#ffefe3" };
+  return { label: "Building", color: "#6c5ce7", bg: "#f2eeff" };
 }
 
 function RadialGauge({
@@ -176,7 +266,7 @@ function RadialGauge({
   boostPoints: number;
 }) {
   const clamped = Math.max(0, Math.min(100, score));
-  const radius = 58;
+  const radius = 56;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
   const tier = tierForScore(clamped);
@@ -190,7 +280,7 @@ function RadialGauge({
             cy="70"
             r={radius}
             fill="none"
-            stroke="#e8efeb"
+            stroke="#efe6e0"
             strokeWidth="12"
           />
           <circle
@@ -207,24 +297,24 @@ function RadialGauge({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+          <span className="font-display text-3xl font-black text-[var(--ink)]">
             {clamped}
           </span>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-            out of 100
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+            of 100
           </span>
         </div>
       </div>
       <span
-        className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
+        className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold"
         style={{ background: tier.bg, color: tier.color }}
       >
         <Trophy size={13} />
         {tier.label}
       </span>
-      <span className="mt-1 text-[11px] text-[var(--ink-muted)]">
+      <span className="mt-1 text-[11px] font-semibold text-[var(--ink-muted)]">
         Base {baseScore}
-        {boostPoints > 0 ? ` + ${boostPoints} planned` : ""}
+        {boostPoints > 0 ? ` + ${boostPoints} evidence` : ""}
       </span>
     </div>
   );
@@ -379,7 +469,7 @@ export default function Demo() {
   function submitSearch(event: FormEvent) {
     event.preventDefault();
     if (!plan.insurer || !plan.type) {
-      setError("Pick your insurer and plan type below so we can check network coverage.");
+      setError("Pick an insurer and plan type below so we can check your network.");
       return;
     }
     setError("");
@@ -453,9 +543,65 @@ export default function Demo() {
   const canVisitResults = Boolean(plan.insurer && plan.type);
   const canVisitCase = packet.length > 0;
 
+  // Live 4-pillar case blueprint for Step 2 & Step 3
+  const nyActive = rule?.code === "NY" && plan.funding === "fully-insured";
+  const casePillars =
+    active && gap
+      ? [
+          {
+            title: "1. Network gap",
+            ready: gap.listed.length > 0 && gap.usable.length === 0,
+            bg: "var(--surface-sun)",
+            headline:
+              gap.usable.length === 0
+                ? `0 of ${gap.listed.length} in-network fit`
+                : `${gap.usable.length} in-network available`,
+            detail:
+              gap.usable.length === 0
+                ? "No in-network provider matches your clinical needs, timing, and visit format."
+                : "We still document wait times and fit for any alternatives.",
+          },
+          {
+            title: "2. State law hook",
+            ready: nyActive,
+            bg: "var(--surface-lavender)",
+            headline: nyActive
+              ? "NY 11 NYCRR 38.5 (3-day clock)"
+              : `${rule?.name ?? plan.state} (${plan.funding === "self-funded" ? "ERISA" : "verify law"})`,
+            detail: nyActive
+              ? "Insurer has 3 business days to find a match or approve an OON referral."
+              : "Draft notes your plan funding and cites applicable federal protections.",
+          },
+          {
+            title: "3. Clinical fit",
+            ready: (active.fit ?? 0) >= 80,
+            bg: "var(--surface-sky)",
+            headline: `${active.provider.name} (${active.fit ?? 0}% fit)`,
+            detail:
+              active.provider.openingDays !== null
+                ? `Available in ${active.provider.openingDays} business days (${active.provider.formats.join(" / ")}).`
+                : "Matches your requested clinical profile.",
+          },
+          {
+            title: "4. Cost impact",
+            ready: sessionSavings > 0,
+            bg: "var(--surface-mint)",
+            headline:
+              sessionSavings > 0
+                ? `Save ${money(sessionSavings)} / session`
+                : costs
+                  ? `${money(costs.sca)} estimated copay`
+                  : "In-network rate",
+            detail: costs
+              ? `Brings out-of-pocket cost from ${money(costs.withoutAgreement)} down to ${money(costs.sca)}.`
+              : "Requests in-network cost-sharing.",
+          },
+        ]
+      : [];
+
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Sticky Modern Header */}
+      {/* Warm Headspace Sticky Header */}
       <header className="topbar no-print">
         <div className="shell topbar-inner">
           <button
@@ -463,8 +609,8 @@ export default function Demo() {
             className="brand-mark"
             onClick={() => go("describe")}
           >
-            <span className="brand-badge">
-              <HeartHandshake size={19} />
+            <span className="brand-orb">
+              <Sun size={18} />
             </span>
             <span>Keep My Therapist</span>
           </button>
@@ -489,7 +635,7 @@ export default function Demo() {
               <span className="step-num">
                 {step === "case" ? <Check size={12} /> : "2"}
               </span>
-              Map &amp; Odds
+              Map &amp; Case Lab
             </button>
             <button
               type="button"
@@ -502,7 +648,7 @@ export default function Demo() {
             </button>
           </nav>
 
-          <div className="hud-pill">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--orange-soft)] px-3.5 py-1.5 text-xs font-extrabold text-[var(--orange-deep)]">
             {step === "describe" ? (
               <>
                 <Sparkles size={14} />
@@ -517,7 +663,7 @@ export default function Demo() {
               <>
                 <CheckCircle2 size={14} />
                 <span>
-                  {reviewedParts.length}/{packet.length} reviewed
+                  {reviewedParts.length}/{packet.length} checked
                 </span>
               </>
             ) : (
@@ -531,117 +677,150 @@ export default function Demo() {
       </header>
 
       <main className="shell flex-1 py-7 pb-14">
-        {/* ================= STEP 1: DESCRIBE & INTERACTIVE BUILDER ================= */}
+        {/* ================= STEP 1: WARM HEADSPACE LANDING + BUILDER ================= */}
         {step === "describe" && (
           <div className="space-y-6 animate-pop">
-            {/* Compact Modern Hero + Instant Demo Scenarios */}
-            <section className="card-elevated relative overflow-hidden p-6 sm:p-8">
-              <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-deep)]">
-                    <Sparkles size={13} />
-                    NYC Mental Health · Single Case Agreement Builder
+            {/* Warm Sunny Hero */}
+            <section className="hs-card overflow-hidden p-6 sm:p-8">
+              <div className="grid gap-7 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+                <div className="space-y-4">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--orange-soft)] px-3.5 py-1 text-xs font-extrabold text-[var(--orange-deep)]">
+                    <Sun size={13} />
+                    Patient-first mental health care · NYC
                   </span>
-                  <h1 className="font-display mt-3 text-4xl font-semibold tracking-tight text-[var(--ink)] sm:text-5xl leading-[1.06]">
-                    Find a therapist who{" "}
-                    <span className="text-[var(--brand)] italic">actually</span>{" "}
-                    fits.
+                  <h1 className="font-display text-4xl font-black tracking-tight text-[var(--ink)] sm:text-5xl leading-[1.08]">
+                    Therapy that fits, without the{" "}
+                    <span className="text-[var(--orange)]">insurance maze</span>
+                    .
                   </h1>
-                  <p className="mt-3 max-w-xl text-[15px] text-[var(--ink-soft)]">
-                    Describe what you need or tap the traits below. See who is
-                    open on the NYC map, compare real session costs, and build a
-                    state-law-backed exception case when your network falls
-                    short.
+                  <p className="text-[15px] text-[var(--ink-soft)] max-w-xl">
+                    Tell us who you are looking for. We map NYC therapists, show
+                    what a session really costs, and build a state-law-backed
+                    Single Case Agreement when your plan falls short.
                   </p>
+
+                  {/* 1-Click Live Stage Demo Actions */}
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => loadPreset(presets[0].description, true)}
+                      className="btn-orange"
+                    >
+                      <Play size={15} fill="currentColor" />
+                      Run Live OCD Demo (SCA)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => loadPreset(presets[1].description, true)}
+                      className="btn-soft"
+                    >
+                      Try In-Network Demo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => loadPreset(presets[0].description, false)}
+                      className="text-xs font-bold text-[var(--ink-muted)] hover:text-[var(--orange-deep)] px-2 py-1"
+                    >
+                      or fill form below
+                    </button>
+                  </div>
                 </div>
 
-                {/* Live Stage Demo Cards */}
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Zap size={13} className="text-[var(--accent)]" />
-                      Quick demo scenarios
-                    </span>
-                    <span>1-click try</span>
-                  </div>
-                  {presets.map((preset, idx) => (
-                    <button
-                      key={preset.name}
-                      type="button"
-                      onClick={() => loadPreset(preset.description, false)}
-                      className="choice-card w-full group"
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-[var(--ink)] group-hover:text-[var(--brand-deep)]">
-                          {preset.name}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                            idx === 0
-                              ? "bg-[var(--amber-soft)] text-[#92400e]"
-                              : "bg-[var(--brand-soft)] text-[var(--brand-deep)]"
-                          }`}
-                        >
-                          {idx === 0 ? "Triggers SCA" : "In-network match"}
-                        </span>
-                      </div>
-                      <span className="text-xs text-[var(--ink-muted)] line-clamp-2">
-                        {preset.description}
-                      </span>
-                    </button>
-                  ))}
+                <div className="flex justify-center lg:justify-end">
+                  <HeadspaceArt />
                 </div>
               </div>
             </section>
 
-            <form onSubmit={submitSearch} className="space-y-6">
-              {/* Step 1A: Natural Language Box */}
-              <section className="card p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-deep)]">
-                      <Search size={18} />
-                    </span>
-                    <div>
-                      <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
-                        1. Describe your ideal therapist
-                      </h2>
-                      <p className="text-xs text-[var(--ink-muted)]">
-                        Type in plain English and watch your preference tags
-                        light up automatically.
+            {/* Visual "How We Make Cases for Patients" 4-Step Strip */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-display text-xl font-extrabold text-[var(--ink)]">
+                  How we build a winning case for you
+                </h2>
+                <span className="text-xs font-bold text-[var(--ink-muted)]">
+                  4 transparent steps
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {HOW_IT_WORKS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.num}
+                      className="rounded-[24px] p-5 space-y-2.5 border border-black/5"
+                      style={{ background: item.bg }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="grid h-10 w-10 place-items-center rounded-2xl"
+                          style={{
+                            background: item.iconBg,
+                            color: item.iconColor,
+                          }}
+                        >
+                          <Icon size={19} />
+                        </span>
+                        <span className="font-display text-sm font-black text-black/30">
+                          {item.num}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-base font-extrabold text-[var(--ink)]">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
+                        {item.body}
                       </p>
                     </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Streamlined Custom Search Builder */}
+            <form onSubmit={submitSearch} className="space-y-5">
+              {/* Card 1: Describe + Tap Traits */}
+              <section className="hs-card p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl font-extrabold text-[var(--ink)]">
+                      Build your own therapist search
+                    </h2>
+                    <p className="text-sm text-[var(--ink-soft)]">
+                      Type in plain English or tap the pills below. Everything
+                      stays synced.
+                    </p>
                   </div>
                   {(description || totalSelectedPrefs > 0 || plan.insurer) && (
                     <button
                       type="button"
                       onClick={resetAll}
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[var(--ink-muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3.5 py-1.5 text-xs font-bold text-[var(--ink-soft)] hover:text-[var(--orange-deep)]"
                     >
                       <RotateCcw size={13} />
-                      Start over
+                      Reset
                     </button>
                   )}
                 </div>
 
                 <textarea
                   id="description"
-                  rows={3}
+                  rows={2}
                   value={description}
                   onChange={(e) => handleDescriptionChange(e.target.value)}
                   maxLength={1200}
-                  placeholder="Example: Looking for an in-person female therapist near Park Slope who treats OCD with ERP, speaks Spanish, and has evening slots. I have a fully insured Aetna PPO."
-                  className="w-full rounded-2xl border border-[var(--border-strong)] bg-[#fafcfb] px-4 py-3.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--brand)] focus:bg-white transition-colors resize-y"
+                  placeholder="Example: Looking for an in-person female therapist near Park Slope who treats OCD with ERP, speaks Spanish, and has evening slots. Aetna PPO."
+                  className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] px-4 py-3.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--orange)] focus:bg-white transition-colors resize-y"
                 />
 
-                {/* Live Active Profile Chips */}
+                {/* Active Profile Tray */}
                 {totalSelectedPrefs > 0 && (
-                  <div className="mt-4 rounded-2xl bg-[var(--surface-soft)] p-3.5 border border-[var(--border)]">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-deep)]">
-                        Active therapist profile ({totalSelectedPrefs})
+                  <div className="rounded-2xl bg-[var(--surface-warm)] border border-[#f5dfd0] p-3.5">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--orange-deep)]">
+                        Your therapist profile ({totalSelectedPrefs})
                       </span>
-                      <span className="text-[11px] text-[var(--ink-muted)]">
+                      <span className="text-[11px] font-semibold text-[var(--ink-muted)]">
                         Tap any tag to remove
                       </span>
                     </div>
@@ -650,7 +829,7 @@ export default function Demo() {
                         <button
                           type="button"
                           onClick={() => setNeeds({ ...needs, location: "" })}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[var(--brand)] px-3 py-1 text-xs font-bold text-[var(--brand-deep)] shadow-xs hover:bg-[var(--brand-soft)]"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[var(--orange)] px-3 py-1 text-xs font-bold text-[var(--orange-deep)]"
                         >
                           <MapPin size={12} />
                           {needs.location}
@@ -663,7 +842,7 @@ export default function Demo() {
                             key={`${kind}-${val}`}
                             type="button"
                             onClick={() => toggleNeed(kind, val)}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[var(--border-strong)] px-3 py-1 text-xs font-bold text-[var(--ink)] shadow-xs hover:border-[var(--rose)] hover:text-[var(--rose)] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[var(--border-strong)] px-3 py-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--coral)] hover:text-[var(--coral)]"
                           >
                             {val}
                             <X size={12} />
@@ -676,7 +855,7 @@ export default function Demo() {
                           onClick={() =>
                             setNeeds({ ...needs, continuity: false })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] border border-[var(--accent)] px-3 py-1 text-xs font-bold text-[var(--accent)]"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sky-soft)] border border-[var(--sky)] px-3 py-1 text-xs font-bold text-[var(--sky)]"
                         >
                           <UserCheck size={12} />
                           Keeping current therapist (+10)
@@ -686,363 +865,347 @@ export default function Demo() {
                     </div>
                   </div>
                 )}
-              </section>
 
-              {/* Step 1B: Zero-Dropdown Interactive Trait Picker */}
-              <section className="card p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <Stethoscope size={18} />
-                    </span>
-                    <div>
-                      <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
-                        2. Tap what matters to you
-                      </h2>
-                      <p className="text-xs text-[var(--ink-muted)]">
-                        More specific clinical needs make network gaps easier to
-                        prove.
-                      </p>
-                    </div>
+                {/* Category Tabs + Tappable Pills (Zero Dropdowns) */}
+                <div>
+                  <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
+                    {(
+                      [
+                        {
+                          id: "specialties",
+                          label: "Focus",
+                          icon: HeartHandshake,
+                          count: needs.specialties.length,
+                        },
+                        {
+                          id: "modalities",
+                          label: "Approach",
+                          icon: Stethoscope,
+                          count: needs.modalities.length,
+                        },
+                        {
+                          id: "formatSchedule",
+                          label: "Format & Time",
+                          icon: Clock,
+                          count:
+                            needs.formats.length + needs.availability.length,
+                        },
+                        {
+                          id: "languages",
+                          label: "Language",
+                          icon: Globe,
+                          count: needs.languages.length,
+                        },
+                        {
+                          id: "people",
+                          label: "Age & Gender",
+                          icon: Users,
+                          count: needs.ages.length + needs.gender.length,
+                        },
+                        {
+                          id: "location",
+                          label: "NYC Area",
+                          icon: MapPin,
+                          count: needs.location ? 1 : 0,
+                        },
+                      ] as const
+                    ).map((tab) => {
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`cat-tab ${activeTab === tab.id ? "active" : ""}`}
+                        >
+                          <Icon size={14} />
+                          <span>{tab.label}</span>
+                          {tab.count > 0 && (
+                            <span className="cat-count">{tab.count}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="rounded-2xl bg-[var(--bg)] p-4">
+                    {activeTab === "specialties" && (
+                      <div className="flex flex-wrap gap-2">
+                        {options.specialties.map((item) => {
+                          const on = needs.specialties.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => toggleNeed("specialties", item)}
+                              className={`choice-pill ${on ? "selected" : ""}`}
+                            >
+                              {on && <Check size={14} />}
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {activeTab === "modalities" && (
+                      <div className="flex flex-wrap gap-2">
+                        {options.modalities.map((item) => {
+                          const on = needs.modalities.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => toggleNeed("modalities", item)}
+                              className={`choice-pill ${on ? "selected" : ""}`}
+                            >
+                              {on && <Check size={14} />}
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {activeTab === "formatSchedule" && (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+                            Visit format
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {options.formats.map((item) => {
+                              const on = needs.formats.includes(item);
+                              return (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() => toggleNeed("formats", item)}
+                                  className={`choice-card ${on ? "selected" : ""}`}
+                                >
+                                  <span className="text-sm font-extrabold flex items-center gap-1.5">
+                                    {on && (
+                                      <Check
+                                        size={14}
+                                        className="text-[var(--orange-deep)]"
+                                      />
+                                    )}
+                                    {item}
+                                  </span>
+                                  <span className="text-[11px] text-[var(--ink-muted)]">
+                                    {item === "In person"
+                                      ? "Key SCA factor"
+                                      : "Video / phone"}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+                            Schedule
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {options.availability.map((item) => {
+                              const on = needs.availability.includes(item);
+                              return (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() =>
+                                    toggleNeed("availability", item)
+                                  }
+                                  className={`choice-pill ${on ? "selected" : ""}`}
+                                >
+                                  {on && <Check size={14} />}
+                                  {item}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === "languages" && (
+                      <div className="flex flex-wrap gap-2">
+                        {options.languages.map((item) => {
+                          const on = needs.languages.includes(item);
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => toggleNeed("languages", item)}
+                              className={`choice-pill ${on ? "selected" : ""}`}
+                            >
+                              {on && <Check size={14} />}
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {activeTab === "people" && (
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+                            Age group
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {options.ages.map((item) => {
+                              const on = needs.ages.includes(item);
+                              return (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() => toggleNeed("ages", item)}
+                                  className={`choice-pill ${on ? "selected" : ""}`}
+                                >
+                                  {on && <Check size={14} />}
+                                  {item}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+                            Therapist gender
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {options.gender.map((item) => {
+                              const on = needs.gender.includes(item);
+                              return (
+                                <button
+                                  key={item}
+                                  type="button"
+                                  onClick={() => toggleNeed("gender", item)}
+                                  className={`choice-pill ${on ? "selected" : ""}`}
+                                >
+                                  {on && <Check size={14} />}
+                                  {item}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === "location" && (
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <Search
+                            size={15}
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
+                          />
+                          <input
+                            type="text"
+                            value={locationQuery}
+                            onChange={(e) => setLocationQuery(e.target.value)}
+                            placeholder="Search neighborhood, borough, or ZIP..."
+                            className="w-full rounded-full border border-[var(--border-strong)] bg-white pl-9 pr-4 py-2 text-sm"
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setNeeds({ ...needs, location: "" })}
+                            className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === "" ? "selected" : ""}`}
+                          >
+                            Anywhere in NYC
+                          </button>
+                          {boroughs.map((borough) => (
+                            <button
+                              key={borough}
+                              type="button"
+                              onClick={() =>
+                                setNeeds({ ...needs, location: borough })
+                              }
+                              className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === borough ? "selected" : ""}`}
+                            >
+                              {borough}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]">
+                          {filteredLocations.map((loc) => (
+                            <button
+                              key={loc.zip}
+                              type="button"
+                              onClick={() =>
+                                setNeeds({ ...needs, location: loc.name })
+                              }
+                              className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === loc.name ? "selected" : ""}`}
+                            >
+                              {loc.name} · {loc.zip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Category Tabs */}
-                <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-                  {(
-                    [
-                      {
-                        id: "specialties",
-                        label: "Focus",
-                        icon: HeartHandshake,
-                        count: needs.specialties.length,
-                      },
-                      {
-                        id: "modalities",
-                        label: "Approach",
-                        icon: Sparkles,
-                        count: needs.modalities.length,
-                      },
-                      {
-                        id: "formatSchedule",
-                        label: "Format & Time",
-                        icon: Clock,
-                        count:
-                          needs.formats.length + needs.availability.length,
-                      },
-                      {
-                        id: "languages",
-                        label: "Language",
-                        icon: Globe,
-                        count: needs.languages.length,
-                      },
-                      {
-                        id: "people",
-                        label: "Age & Gender",
-                        icon: Users,
-                        count: needs.ages.length + needs.gender.length,
-                      },
-                      {
-                        id: "location",
-                        label: "NYC Area",
-                        icon: MapPin,
-                        count: needs.location ? 1 : 0,
-                      },
-                    ] as const
-                  ).map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`cat-tab ${activeTab === tab.id ? "active" : ""}`}
-                      >
-                        <Icon size={14} />
-                        <span>{tab.label}</span>
-                        {tab.count > 0 && (
-                          <span className="cat-count">{tab.count}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Tab Panels */}
-                <div className="min-h-[120px] rounded-2xl border border-[var(--border)] bg-[#fafcfb] p-4">
-                  {activeTab === "specialties" && (
-                    <div className="flex flex-wrap gap-2">
-                      {options.specialties.map((item) => {
-                        const on = needs.specialties.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleNeed("specialties", item)}
-                            className={`choice-pill ${on ? "selected" : ""}`}
-                          >
-                            {on && <Check size={14} />}
-                            {item}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {activeTab === "modalities" && (
-                    <div className="flex flex-wrap gap-2">
-                      {options.modalities.map((item) => {
-                        const on = needs.modalities.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleNeed("modalities", item)}
-                            className={`choice-pill ${on ? "selected" : ""}`}
-                          >
-                            {on && <Check size={14} />}
-                            {item}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {activeTab === "formatSchedule" && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                          Visit format
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {options.formats.map((item) => {
-                            const on = needs.formats.includes(item);
-                            return (
-                              <button
-                                key={item}
-                                type="button"
-                                onClick={() => toggleNeed("formats", item)}
-                                className={`choice-card ${on ? "selected" : ""}`}
-                              >
-                                <span className="text-sm font-bold flex items-center gap-1.5">
-                                  {on && (
-                                    <Check
-                                      size={14}
-                                      className="text-[var(--brand-deep)]"
-                                    />
-                                  )}
-                                  {item}
-                                </span>
-                                <span className="text-[11px] text-[var(--ink-muted)]">
-                                  {item === "In person"
-                                    ? "Strongest SCA factor"
-                                    : "Video or phone"}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                          Schedule
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {options.availability.map((item) => {
-                            const on = needs.availability.includes(item);
-                            return (
-                              <button
-                                key={item}
-                                type="button"
-                                onClick={() => toggleNeed("availability", item)}
-                                className={`choice-pill ${on ? "selected" : ""}`}
-                              >
-                                {on && <Check size={14} />}
-                                {item}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === "languages" && (
-                    <div className="flex flex-wrap gap-2">
-                      {options.languages.map((item) => {
-                        const on = needs.languages.includes(item);
-                        return (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => toggleNeed("languages", item)}
-                            className={`choice-pill ${on ? "selected" : ""}`}
-                          >
-                            {on && <Check size={14} />}
-                            {item}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {activeTab === "people" && (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                          Client age group
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {options.ages.map((item) => {
-                            const on = needs.ages.includes(item);
-                            return (
-                              <button
-                                key={item}
-                                type="button"
-                                onClick={() => toggleNeed("ages", item)}
-                                className={`choice-pill ${on ? "selected" : ""}`}
-                              >
-                                {on && <Check size={14} />}
-                                {item}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
-                          Therapist gender
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {options.gender.map((item) => {
-                            const on = needs.gender.includes(item);
-                            return (
-                              <button
-                                key={item}
-                                type="button"
-                                onClick={() => toggleNeed("gender", item)}
-                                className={`choice-pill ${on ? "selected" : ""}`}
-                              >
-                                {on && <Check size={14} />}
-                                {item}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === "location" && (
-                    <div className="space-y-3">
-                      <div className="relative">
-                        <Search
-                          size={15}
-                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ink-muted)]"
-                        />
-                        <input
-                          type="text"
-                          value={locationQuery}
-                          onChange={(e) => setLocationQuery(e.target.value)}
-                          placeholder="Filter by neighborhood, borough, or ZIP (e.g. Park Slope, 11215)..."
-                          className="w-full rounded-xl border border-[var(--border-strong)] bg-white pl-9 pr-4 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setNeeds({ ...needs, location: "" })}
-                          className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === "" ? "selected" : ""}`}
-                        >
-                          Anywhere in NYC
-                        </button>
-                        {boroughs.map((borough) => (
-                          <button
-                            key={borough}
-                            type="button"
-                            onClick={() =>
-                              setNeeds({ ...needs, location: borough })
-                            }
-                            className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === borough ? "selected" : ""}`}
-                          >
-                            {borough}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[var(--border)]">
-                        {filteredLocations.map((loc) => (
-                          <button
-                            key={loc.zip}
-                            type="button"
-                            onClick={() =>
-                              setNeeds({ ...needs, location: loc.name })
-                            }
-                            className={`choice-pill !py-1.5 !px-3 !text-xs ${needs.location === loc.name ? "selected" : ""}`}
-                          >
-                            {loc.name} · {loc.zip}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Continuity of Care Bonus Card */}
+                {/* Continuity toggle */}
                 <button
                   type="button"
                   onClick={() =>
                     setNeeds({ ...needs, continuity: !needs.continuity })
                   }
-                  className={`choice-card mt-4 w-full !flex-row items-center justify-between gap-3 ${
-                    needs.continuity ? "selected-indigo" : ""
+                  className={`choice-card w-full !flex-row items-center justify-between gap-3 ${
+                    needs.continuity ? "selected-sky" : ""
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`grid h-9 w-9 place-items-center rounded-xl ${
+                      className={`grid h-9 w-9 place-items-center rounded-full ${
                         needs.continuity
-                          ? "bg-[var(--accent)] text-white"
-                          : "bg-[var(--surface-soft)] text-[var(--ink-soft)]"
+                          ? "bg-[var(--sky)] text-white"
+                          : "bg-[var(--bg)] text-[var(--ink-soft)]"
                       }`}
                     >
-                      <UserCheck size={18} />
+                      <UserCheck size={17} />
                     </span>
                     <div>
-                      <span className="block text-sm font-bold text-[var(--ink)]">
-                        I am trying to keep a therapist I already see
+                      <span className="block text-sm font-extrabold text-[var(--ink)]">
+                        Keeping a therapist I already see
                       </span>
                       <span className="block text-xs text-[var(--ink-muted)]">
-                        Adds continuity-of-care context and federal 90-day rules
-                        to your request
+                        Adds continuity-of-care and federal 90-day rules
                       </span>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--accent)]">
+                  <span className="shrink-0 rounded-full bg-[var(--sky-soft)] px-3 py-1 text-xs font-extrabold text-[var(--sky)]">
                     +10 pts
                   </span>
                 </button>
               </section>
 
-              {/* Step 1C: Zero-Dropdown Insurance & State Law Picker */}
-              <section className="card p-6 space-y-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-deep)]">
-                    <ShieldCheck size={18} />
-                  </span>
+              {/* Card 2: Compact Insurance & State Picker */}
+              <section className="hs-card p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
-                      3. Your insurance &amp; state rules
+                    <h2 className="font-display text-2xl font-extrabold text-[var(--ink)]">
+                      Your insurance &amp; state law
                     </h2>
-                    <p className="text-xs text-[var(--ink-muted)]">
-                      We match your insurer network and apply the exact state
-                      laws for your plan.
+                    <p className="text-sm text-[var(--ink-soft)]">
+                      We check your insurer&apos;s network and pull your
+                      state&apos;s SCA rules.
                     </p>
                   </div>
+                  {rule && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-lavender)] px-3.5 py-1 text-xs font-extrabold text-[var(--lavender)]">
+                      <Scale size={13} />
+                      {rule.name}: {rule.classification}
+                    </span>
+                  )}
                 </div>
 
-                {/* Insurer pills */}
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2.5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
                     Insurer
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -1068,13 +1231,12 @@ export default function Demo() {
                   </div>
                 </div>
 
-                {/* Plan Type + Funding side by side */}
                 <div className="grid gap-5 lg:grid-cols-2">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2.5">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
                       Plan type
                     </p>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {(["PPO", "EPO", "HMO"] as const).map((t) => {
                         const on = plan.type === t;
                         return (
@@ -1087,13 +1249,13 @@ export default function Demo() {
                             }}
                             className={`choice-card ${on ? "selected" : ""}`}
                           >
-                            <span className="text-base font-extrabold">
+                            <span className="font-display text-base font-black">
                               {t}
                             </span>
-                            <span className="text-[11px] font-semibold text-[var(--brand-deep)]">
+                            <span className="text-[11px] font-bold text-[var(--orange-deep)]">
                               {PLAN_TYPE_INFO[t].tag}
                             </span>
-                            <span className="text-[11px] text-[var(--ink-muted)] leading-snug">
+                            <span className="text-[11px] text-[var(--ink-muted)]">
                               {PLAN_TYPE_INFO[t].hint}
                             </span>
                           </button>
@@ -1103,10 +1265,10 @@ export default function Demo() {
                   </div>
 
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2.5">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
                       Plan funding
                     </p>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {FUNDING_INFO.map((f) => {
                         const on = plan.funding === f.id;
                         return (
@@ -1116,14 +1278,11 @@ export default function Demo() {
                             onClick={() => setPlan({ ...plan, funding: f.id })}
                             className={`choice-card ${on ? "selected" : ""}`}
                           >
-                            <span className="text-sm font-bold leading-tight">
+                            <span className="text-sm font-extrabold leading-tight">
                               {f.label}
                             </span>
-                            <span className="text-[11px] font-semibold text-[var(--brand-deep)]">
+                            <span className="text-[11px] font-bold text-[var(--orange-deep)]">
                               {f.badge}
-                            </span>
-                            <span className="text-[11px] text-[var(--ink-muted)] leading-snug">
-                              {f.hint}
                             </span>
                           </button>
                         );
@@ -1132,19 +1291,10 @@ export default function Demo() {
                   </div>
                 </div>
 
-                {/* State Picker with Live Law Badge */}
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                      Plan state (determines SCA laws)
-                    </p>
-                    {rule && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-0.5 text-xs font-bold text-[var(--brand-deep)]">
-                        <Scale size={12} />
-                        {rule.name}: {rule.classification}
-                      </span>
-                    )}
-                  </div>
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+                    State where your plan is regulated
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {QUICK_STATES.map((code) => {
                       const s = stateRule(code);
@@ -1171,126 +1321,109 @@ export default function Demo() {
                       className="choice-pill !border-dashed"
                     >
                       <Search size={13} />
-                      {stateSearchOpen
-                        ? "Hide all 50 states"
-                        : "All 50 states + DC"}
+                      {stateSearchOpen ? "Hide all states" : "All 50 states + DC"}
                     </button>
                   </div>
 
                   {stateSearchOpen && (
-                    <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[#fafcfb] p-3.5 space-y-2.5 animate-pop">
+                    <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3.5 space-y-2.5 animate-pop">
                       <input
                         type="text"
                         value={stateQuery}
                         onChange={(e) => setStateQuery(e.target.value)}
-                        placeholder="Search any state (e.g. Pennsylvania, Washington, DC)..."
-                        className="w-full rounded-xl border border-[var(--border-strong)] bg-white px-3.5 py-2 text-sm"
+                        placeholder="Search any state..."
+                        className="w-full rounded-full border border-[var(--border-strong)] bg-white px-4 py-2 text-sm"
                       />
-                      <div className="grid max-h-48 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3">
-                        {filteredStates.map((s) => {
-                          const on = plan.state === s.code;
-                          return (
-                            <button
-                              key={s.code}
-                              type="button"
-                              onClick={() => {
-                                setPlan({ ...plan, state: s.code });
-                                setStateSearchOpen(false);
-                              }}
-                              className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors ${
-                                on
-                                  ? "border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-deep)]"
-                                  : "border-[var(--border)] bg-white hover:border-[var(--brand)]"
-                              }`}
-                            >
-                              <span>{s.name}</span>
-                              <span className="text-[10px] text-[var(--ink-muted)]">
-                                {s.code}
-                              </span>
-                            </button>
-                          );
-                        })}
+                      <div className="grid max-h-44 grid-cols-2 gap-1.5 overflow-y-auto sm:grid-cols-3">
+                        {filteredStates.map((s) => (
+                          <button
+                            key={s.code}
+                            type="button"
+                            onClick={() => {
+                              setPlan({ ...plan, state: s.code });
+                              setStateSearchOpen(false);
+                            }}
+                            className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold ${
+                              plan.state === s.code
+                                ? "border-[var(--orange)] bg-[var(--orange-soft)] text-[var(--orange-deep)]"
+                                : "border-[var(--border)] bg-white hover:border-[var(--orange)]"
+                            }`}
+                          >
+                            <span>{s.name}</span>
+                            <span className="text-[10px] text-[var(--ink-muted)]">
+                              {s.code}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     </div>
                   )}
                 </div>
-              </section>
 
-              {/* Gamified Readiness Footer Bar */}
-              <section className="card-elevated p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-2 flex-1">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="inline-flex items-center gap-1.5 text-[var(--ink)]">
-                      <Flame
-                        size={15}
-                        className={
-                          readinessSteps.count === 4
-                            ? "text-[var(--brand)]"
-                            : "text-[var(--amber)]"
-                        }
-                      />
-                      {readinessSteps.count === 4
-                        ? "Profile complete! Ready to map matches & test network gaps."
-                        : `Match readiness: ${readinessSteps.count} of 4 complete`}
-                    </span>
-                    <span className="text-[var(--ink-muted)]">
-                      No account needed
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {[
-                      { done: readinessSteps.hasCare, label: "Care needs" },
-                      { done: readinessSteps.hasLogistics, label: "Area/Format" },
-                      { done: readinessSteps.hasInsurer, label: "Insurer" },
-                      { done: readinessSteps.hasPlanType, label: "Plan type" },
-                    ].map((seg) => (
-                      <div key={seg.label} className="space-y-1">
-                        <div className="h-2 rounded-full bg-[#e6ede9] overflow-hidden">
+                {/* Action Footer */}
+                <div className="pt-4 border-t border-[var(--border)] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex items-center justify-between text-xs font-extrabold">
+                      <span className="text-[var(--ink)]">
+                        {readinessSteps.count === 4
+                          ? "All set! Ready to map matches & test network gaps."
+                          : `Readiness: ${readinessSteps.count} of 4 complete`}
+                      </span>
+                      <span className="text-[var(--ink-muted)]">
+                        No sign-up needed
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        readinessSteps.hasCare,
+                        readinessSteps.hasLogistics,
+                        readinessSteps.hasInsurer,
+                        readinessSteps.hasPlanType,
+                      ].map((done, i) => (
+                        <div
+                          key={i}
+                          className="h-2 rounded-full bg-[var(--bg)] overflow-hidden"
+                        >
                           <div
-                            className="h-full rounded-full bg-[var(--brand)] bar-fill"
-                            style={{ width: seg.done ? "100%" : "0%" }}
+                            className="h-full rounded-full bg-[var(--orange)] bar-fill"
+                            style={{ width: done ? "100%" : "0%" }}
                           />
                         </div>
-                        <span className="block text-[10px] font-semibold text-[var(--ink-muted)]">
-                          {seg.label}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    {error && (
+                      <p
+                        className="text-xs font-extrabold text-[var(--coral)]"
+                        role="alert"
+                      >
+                        {error}
+                      </p>
+                    )}
                   </div>
-                  {error && (
-                    <p
-                      className="text-xs font-bold text-[var(--rose)]"
-                      role="alert"
-                    >
-                      {error}
-                    </p>
-                  )}
+                  <button type="submit" className="btn-orange shrink-0">
+                    See my NYC matches
+                    <ArrowRight size={17} />
+                  </button>
                 </div>
-
-                <button type="submit" className="btn-primary shrink-0">
-                  Explore NYC Matches
-                  <ArrowRight size={17} />
-                </button>
               </section>
             </form>
           </div>
         )}
 
-        {/* ================= STEP 2: RESULTS, MAP, GAP & GAMIFIED CASE LAB ================= */}
+        {/* ================= STEP 2: MAP, COSTS, HOW WE BUILD YOUR CASE & CASE LAB ================= */}
         {step === "results" && gap && (
           <div className="space-y-6 animate-pop">
-            {/* Top Context Bar */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <button
                   type="button"
                   onClick={() => go("describe")}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-deep)] hover:underline mb-2"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--orange-deep)] hover:underline mb-2"
                 >
                   <ArrowLeft size={14} />
                   Edit needs or insurance
                 </button>
-                <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--ink)]">
+                <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink)]">
                   Your NYC therapist matches
                 </h1>
                 <p className="text-sm text-[var(--ink-soft)] mt-1">
@@ -1331,15 +1464,15 @@ export default function Demo() {
               </div>
             </div>
 
-            {/* Split Ranked Cards + Interactive NYC Map */}
+            {/* Split Matches + NYC Map */}
             <section className="grid gap-5 lg:grid-cols-[0.95fr_1.15fr]">
-              <div className="card overflow-hidden flex flex-col">
+              <div className="hs-card overflow-hidden flex flex-col">
                 <div className="border-b border-[var(--border)] px-5 py-3.5 flex items-center justify-between">
-                  <span className="text-sm font-bold text-[var(--ink)]">
-                    Ranked by your criteria
+                  <span className="font-display text-base font-extrabold text-[var(--ink)]">
+                    Ranked by fit
                   </span>
-                  <span className="text-xs text-[var(--ink-muted)]">
-                    Tap a therapist to inspect
+                  <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                    Tap any therapist
                   </span>
                 </div>
                 <div className="max-h-[430px] overflow-y-auto divide-y divide-[var(--border)] p-2">
@@ -1355,17 +1488,17 @@ export default function Demo() {
                           onClick={() => select(provider.id)}
                           className={`w-full text-left flex items-center gap-3.5 rounded-2xl p-3 transition-all ${
                             isSelected
-                              ? "bg-[var(--brand-soft)] ring-2 ring-[var(--brand)]"
-                              : "hover:bg-[var(--surface-soft)]"
+                              ? "bg-[var(--orange-soft)] ring-2 ring-[var(--orange)]"
+                              : "hover:bg-[var(--bg)]"
                           }`}
                         >
                           <div
-                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-xs font-extrabold ${
-                              st.tone === "emerald"
-                                ? "bg-[#d5f0e5] text-[var(--brand-deep)]"
-                                : st.tone === "amber"
-                                  ? "bg-[var(--amber-soft)] text-[#92400e]"
-                                  : "bg-[#e8edf0] text-[#475569]"
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-xs font-extrabold ${
+                              st.tone === "mint"
+                                ? "bg-[var(--surface-mint)] text-[var(--mint-deep)]"
+                                : st.tone === "orange"
+                                  ? "bg-[var(--orange-soft)] text-[var(--orange-deep)]"
+                                  : "bg-[#ece6e2] text-[var(--ink-soft)]"
                             }`}
                           >
                             {provider.name
@@ -1377,10 +1510,10 @@ export default function Demo() {
 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate font-bold text-sm text-[var(--ink)]">
+                              <span className="truncate font-extrabold text-sm text-[var(--ink)]">
                                 {provider.name}
                               </span>
-                              <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                              <span className="text-xs font-bold text-[var(--ink-muted)]">
                                 {provider.credential}
                               </span>
                             </div>
@@ -1391,12 +1524,12 @@ export default function Demo() {
                                 : ""}
                             </p>
                             <span
-                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                                st.tone === "emerald"
-                                  ? "bg-[#d5f0e5] text-[#065f46]"
-                                  : st.tone === "amber"
-                                    ? "bg-[var(--amber-soft)] text-[#92400e]"
-                                    : "bg-[#e8edf0] text-[#475569]"
+                              className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                                st.tone === "mint"
+                                  ? "bg-[var(--surface-mint)] text-[var(--mint-deep)]"
+                                  : st.tone === "orange"
+                                    ? "bg-[var(--surface-sun)] text-[#8a5500]"
+                                    : "bg-[#ece6e2] text-[var(--ink-soft)]"
                               }`}
                             >
                               {st.label}
@@ -1404,11 +1537,11 @@ export default function Demo() {
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="block text-lg font-extrabold text-[var(--brand-deep)] leading-none">
+                            <span className="font-display block text-xl font-black text-[var(--ink)] leading-none">
                               {match.fit !== null ? `${match.fit}%` : "N/A"}
                             </span>
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                              match
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                              fit
                             </span>
                           </div>
                         </button>
@@ -1423,7 +1556,7 @@ export default function Demo() {
                 </div>
               </div>
 
-              <div className="card overflow-hidden flex flex-col">
+              <div className="hs-card overflow-hidden flex flex-col">
                 <div className="flex-1 min-h-[380px]">
                   <ProviderMap
                     matches={shown}
@@ -1432,38 +1565,38 @@ export default function Demo() {
                     location={needs.location}
                   />
                 </div>
-                <div className="border-t border-[var(--border)] bg-white px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs font-semibold text-[var(--ink-soft)]">
+                <div className="border-t border-[var(--border)] bg-white px-4 py-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs font-bold text-[var(--ink-soft)]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#0D7A5F]" />
+                    <span className="h-3 w-3 rounded-full bg-[#00A878]" />
                     In network, open
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
+                    <span className="h-3 w-3 rounded-full bg-[#F47D31]" />
                     Out of network, open
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#64748B]" />
+                    <span className="h-3 w-3 rounded-full bg-[#9C948D]" />
                     No opening
                   </span>
                 </div>
               </div>
             </section>
 
-            {/* Selected Therapist Detail + Visual Cost Comparison */}
+            {/* Selected Therapist Cost & Fit */}
             {active && costs && benefits && (
-              <section className="card p-6 space-y-5">
+              <section className="hs-card p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-2xl font-extrabold tracking-tight text-[var(--ink)]">
+                      <h2 className="font-display text-2xl font-black text-[var(--ink)]">
                         {active.provider.name}
                       </h2>
-                      <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--ink-soft)]">
+                      <span className="rounded-full bg-[var(--bg)] px-3 py-0.5 text-xs font-extrabold text-[var(--ink-soft)]">
                         {active.provider.credential}
                       </span>
                       {sessionSavings > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-3 py-0.5 text-xs font-extrabold text-[var(--brand-deep)]">
-                          <Sparkles size={12} />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-mint)] px-3 py-1 text-xs font-extrabold text-[var(--mint-deep)]">
+                          <Sparkles size={13} />
                           Save {money(sessionSavings)} / session with an SCA
                         </span>
                       )}
@@ -1476,20 +1609,19 @@ export default function Demo() {
                         : ""}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-soft)] bg-[var(--surface-soft)] px-3.5 py-2 rounded-xl">
-                    <CalendarDays size={15} className="text-[var(--brand)]" />
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-soft)] bg-[var(--bg)] px-4 py-2 rounded-full">
+                    <CalendarDays size={15} className="text-[var(--orange)]" />
                     {active.provider.openingDays === null
                       ? "No sample opening"
                       : `Opening in ${active.provider.openingDays} business days`}
                   </div>
                 </div>
 
-                {/* Fit tags */}
                 <div className="flex flex-wrap gap-2">
                   {active.reasons.map((r) => (
                     <span
                       key={r}
-                      className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-deep)]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-mint)] px-3 py-1 text-xs font-extrabold text-[var(--mint-deep)]"
                     >
                       <Check size={13} />
                       {r}
@@ -1498,7 +1630,7 @@ export default function Demo() {
                   {active.missing.map((m) => (
                     <span
                       key={m}
-                      className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-soft)] px-3 py-1 text-xs font-semibold text-[var(--ink-muted)]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[var(--bg)] px-3 py-1 text-xs font-bold text-[var(--ink-muted)]"
                     >
                       <Info size={13} />
                       Missing: {m}
@@ -1506,12 +1638,11 @@ export default function Demo() {
                   ))}
                 </div>
 
-                {/* Cost Comparison Cards */}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {active.inNetwork ? (
-                    <div className="rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] p-4 sm:col-span-3 flex items-center justify-between">
+                    <div className="rounded-3xl bg-[var(--surface-mint)] border-2 border-[var(--mint)] p-5 sm:col-span-3 flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-deep)]">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--mint-deep)]">
                           Estimated in-network cost
                         </span>
                         <p className="text-xs text-[var(--ink-soft)] mt-0.5">
@@ -1520,44 +1651,44 @@ export default function Demo() {
                             : "Standard in-network copay"}
                         </p>
                       </div>
-                      <span className="text-3xl font-extrabold text-[var(--brand-deep)]">
+                      <span className="font-display text-3xl font-black text-[var(--mint-deep)]">
                         {money(costs.network)}
                       </span>
                     </div>
                   ) : (
                     <>
-                      <div className="rounded-2xl border border-[var(--border)] bg-[#fafcfb] p-4">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      <div className="rounded-3xl bg-[var(--bg)] p-5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
                           Sticker fee
                         </span>
-                        <div className="mt-1 text-3xl font-extrabold text-[var(--ink)]">
+                        <div className="font-display mt-1 text-3xl font-black text-[var(--ink)]">
                           {money(costs.fee)}
                         </div>
                         <span className="text-xs text-[var(--ink-muted)]">
                           Full out-of-pocket rate
                         </span>
                       </div>
-                      <div className="rounded-2xl border border-[var(--border)] bg-[#fafcfb] p-4">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      <div className="rounded-3xl bg-[var(--surface-warm)] p-5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--orange-deep)]">
                           Without an SCA
                         </span>
-                        <div className="mt-1 text-3xl font-extrabold text-[var(--ink)]">
+                        <div className="font-display mt-1 text-3xl font-black text-[var(--ink)]">
                           {money(costs.withoutAgreement)}
                         </div>
-                        <span className="text-xs text-[var(--ink-muted)]">
+                        <span className="text-xs text-[var(--ink-soft)]">
                           {benefits.outOfNetworkCovered
                             ? `${money(costs.reimbursement)} est. reimbursement`
                             : "No OON benefit assumed"}
                         </span>
                       </div>
-                      <div className="rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] p-4 relative overflow-hidden">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-deep)]">
+                      <div className="rounded-3xl bg-[var(--surface-mint)] border-2 border-[var(--mint)] p-5">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--mint-deep)]">
                           With an approved SCA
                         </span>
-                        <div className="mt-1 text-3xl font-extrabold text-[var(--brand-deep)]">
+                        <div className="font-display mt-1 text-3xl font-black text-[var(--mint-deep)]">
                           {money(costs.sca)}
                         </div>
-                        <span className="text-xs font-semibold text-[var(--brand-deep)]">
+                        <span className="text-xs font-bold text-[var(--mint-deep)]">
                           In-network cost-sharing
                         </span>
                       </div>
@@ -1567,14 +1698,15 @@ export default function Demo() {
 
                 {!active.inNetwork && benefits.outOfNetworkCovered && (
                   <details className="text-xs text-[var(--ink-soft)]">
-                    <summary className="cursor-pointer font-bold text-[var(--brand-deep)]">
+                    <summary className="cursor-pointer font-extrabold text-[var(--orange-deep)]">
                       See deductible &amp; coinsurance math
                     </summary>
                     <p className="mt-1.5 leading-relaxed">
-                      Illustrative example: {money(benefits.outOfNetworkDeductible)}{" "}
-                      remaining deductible, {money(costs.allowed)} plan allowed
-                      rate, and {benefits.outOfNetworkCoinsurance * 100}%
-                      coinsurance. After your deductible is met, your plan pays{" "}
+                      Illustrative example:{" "}
+                      {money(benefits.outOfNetworkDeductible)} remaining
+                      deductible, {money(costs.allowed)} plan allowed rate, and{" "}
+                      {benefits.outOfNetworkCoinsurance * 100}% coinsurance.
+                      After your deductible is met, your plan pays{" "}
                       {money(costs.reimbursementAfterDeductible)} and you pay{" "}
                       {money(costs.afterDeductible)}.
                     </p>
@@ -1583,28 +1715,82 @@ export default function Demo() {
               </section>
             )}
 
-            {/* Gamified Network Gap Eliminator + Case Strength Lab */}
+            {/* LIVE "HOW WE ARE BUILDING YOUR CASE" BLUEPRINT */}
+            {active && !active.inNetwork && casePillars.length > 0 && (
+              <section className="hs-card p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-2xl font-extrabold text-[var(--ink)]">
+                      How we are building your case
+                    </h2>
+                    <p className="text-sm text-[var(--ink-soft)]">
+                      Every strong Single Case Agreement connects these 4 pieces
+                      of evidence.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={startCase}
+                    className="btn-orange !py-2.5 !px-5 !text-sm"
+                  >
+                    Open SCA Packet
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {casePillars.map((pillar) => (
+                    <div
+                      key={pillar.title}
+                      className="rounded-3xl p-4 space-y-2 border border-black/5"
+                      style={{ background: pillar.bg }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-soft)]">
+                          {pillar.title}
+                        </span>
+                        <span
+                          className={`grid h-6 w-6 place-items-center rounded-full ${
+                            pillar.ready
+                              ? "bg-[var(--mint)] text-white"
+                              : "bg-white/80 text-[var(--ink-muted)]"
+                          }`}
+                        >
+                          {pillar.ready ? (
+                            <Check size={13} />
+                          ) : (
+                            <Info size={13} />
+                          )}
+                        </span>
+                      </div>
+                      <p className="font-display text-base font-black text-[var(--ink)] leading-snug">
+                        {pillar.headline}
+                      </p>
+                      <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
+                        {pillar.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Network Gap Eliminator + Case Strength Lab */}
             <div className="grid gap-5 lg:grid-cols-2">
-              {/* Left: Network Gap Funnel */}
-              <section className="card p-6 flex flex-col justify-between space-y-5">
+              <section className="hs-card p-6 flex flex-col justify-between space-y-5">
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--amber-soft)] text-[#92400e]">
-                        <ClipboardList size={18} />
-                      </span>
-                      <div>
-                        <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
-                          Network Gap Eliminator
-                        </h2>
-                        <p className="text-xs text-[var(--ink-muted)]">
-                          Watch the insurer&apos;s directory shrink step by step
-                        </p>
-                      </div>
+                    <div>
+                      <h2 className="font-display text-xl font-extrabold text-[var(--ink)]">
+                        Network Gap Eliminator
+                      </h2>
+                      <p className="text-xs text-[var(--ink-muted)]">
+                        How the insurer&apos;s directory narrows down for you
+                      </p>
                     </div>
                     {gap.listed.length > 0 && gap.usable.length === 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-extrabold text-[var(--brand-deep)]">
-                        <Award size={12} />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-mint)] px-3 py-1 text-xs font-extrabold text-[var(--mint-deep)]">
+                        <Award size={13} />
                         Gap proven
                       </span>
                     )}
@@ -1612,10 +1798,7 @@ export default function Demo() {
 
                   <div className="space-y-3.5">
                     {[
-                      {
-                        label: "Listed in network",
-                        count: gap.listed.length,
-                      },
+                      { label: "Listed in network", count: gap.listed.length },
                       {
                         label: "Match care & language needs",
                         count: gap.clinical.length,
@@ -1648,10 +1831,10 @@ export default function Demo() {
                           <div className="flex items-center justify-between text-xs font-bold">
                             <span className="flex items-center gap-2 text-[var(--ink)]">
                               <span
-                                className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${
+                                className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-extrabold ${
                                   isZero
-                                    ? "bg-[var(--rose-soft)] text-[var(--rose)]"
-                                    : "bg-[var(--surface-soft)] text-[var(--ink-soft)]"
+                                    ? "bg-[var(--coral-soft)] text-[var(--coral)]"
+                                    : "bg-[var(--bg)] text-[var(--ink-soft)]"
                                 }`}
                               >
                                 {idx + 1}
@@ -1661,19 +1844,23 @@ export default function Demo() {
                             <span
                               className={`text-sm font-extrabold ${
                                 isZero
-                                  ? "text-[var(--rose)]"
-                                  : "text-[var(--brand-deep)]"
+                                  ? "text-[var(--coral)]"
+                                  : "text-[var(--ink)]"
                               }`}
                             >
                               {row.count}
                             </span>
                           </div>
-                          <div className="h-2.5 w-full rounded-full bg-[#edf2ef] overflow-hidden">
+                          <div className="h-3 w-full rounded-full bg-[var(--bg)] overflow-hidden">
                             <div
                               className={`h-full rounded-full bar-fill ${
-                                isZero ? "bg-[var(--rose)]" : "bg-[var(--brand)]"
+                                isZero
+                                  ? "bg-[var(--coral)]"
+                                  : "bg-[var(--orange)]"
                               }`}
-                              style={{ width: `${Math.max(pct, isZero ? 0 : 4)}%` }}
+                              style={{
+                                width: `${Math.max(pct, isZero ? 0 : 4)}%`,
+                              }}
                             />
                           </div>
                         </div>
@@ -1682,29 +1869,21 @@ export default function Demo() {
                   </div>
                 </div>
 
-                <p className="text-[11px] text-[var(--ink-muted)] pt-2 border-t border-[var(--border)]">
-                  Sample NYC directory counts. Always verify real openings and
-                  travel time with your insurer before filing.
+                <p className="text-[11px] text-[var(--ink-muted)] pt-3 border-t border-[var(--border)]">
+                  Sample NYC counts. Confirm real openings and commute times
+                  with your insurer before filing.
                 </p>
               </section>
 
-              {/* Right: Gamified Case Strength Lab */}
               {active && !active.inNetwork && experience ? (
-                <section className="card-elevated p-6 flex flex-col justify-between space-y-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                        <Trophy size={18} />
-                      </span>
-                      <div>
-                        <h2 className="text-lg font-bold tracking-tight text-[var(--ink)]">
-                          Case Strength Lab
-                        </h2>
-                        <p className="text-xs text-[var(--ink-muted)]">
-                          Toggle real-world evidence to level up your SCA case
-                        </p>
-                      </div>
-                    </div>
+                <section className="hs-card p-6 flex flex-col justify-between space-y-5">
+                  <div>
+                    <h2 className="font-display text-xl font-extrabold text-[var(--ink)]">
+                      Case Strength Lab
+                    </h2>
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      Tap real-world evidence below to level up your SCA score
+                    </p>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
@@ -1714,21 +1893,21 @@ export default function Demo() {
                       boostPoints={boostPoints}
                     />
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                        Top base factors
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
+                        Base score breakdown
                       </p>
                       {experience.factors.slice(0, 4).map((f) => (
                         <div
                           key={f.label}
-                          className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface-soft)] px-3 py-1.5 text-xs"
+                          className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg)] px-3.5 py-2 text-xs"
                         >
-                          <span className="font-semibold text-[var(--ink)]">
+                          <span className="font-bold text-[var(--ink)]">
                             {f.label}
                           </span>
                           <span
                             className={`font-extrabold ${
                               f.points > 0
-                                ? "text-[var(--brand-deep)]"
+                                ? "text-[var(--mint-deep)]"
                                 : "text-[var(--ink-muted)]"
                             }`}
                           >
@@ -1739,54 +1918,51 @@ export default function Demo() {
                     </div>
                   </div>
 
-                  {/* Interactive Power-Ups */}
                   <div className="space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--orange-deep)] flex items-center gap-1.5">
                       <Zap size={13} />
-                      Power up your case (tap to simulate adding evidence)
+                      Power up your case
                     </p>
-                    <div className="space-y-2">
-                      {POWER_UPS.map((p) => {
-                        const on = boosts.includes(p.id);
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => toggleBoost(p.id)}
-                            className={`choice-card w-full !py-2.5 !px-3.5 !flex-row items-center justify-between gap-3 ${
-                              on ? "selected-indigo" : ""
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <span
-                                className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border ${
-                                  on
-                                    ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-                                    : "border-[var(--border-strong)] bg-white"
-                                }`}
-                              >
-                                {on && <Check size={12} />}
-                              </span>
-                              <div>
-                                <span className="block text-xs font-bold text-[var(--ink)]">
-                                  {p.title}
-                                </span>
-                                <span className="block text-[11px] text-[var(--ink-muted)]">
-                                  {p.detail}
-                                </span>
-                              </div>
-                            </div>
-                            <span className="shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-extrabold text-[var(--accent)]">
-                              +{p.points}
+                    {POWER_UPS.map((p) => {
+                      const on = boosts.includes(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => toggleBoost(p.id)}
+                          className={`choice-card w-full !py-2.5 !px-3.5 !flex-row items-center justify-between gap-3 ${
+                            on ? "selected" : ""
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border ${
+                                on
+                                  ? "border-[var(--orange)] bg-[var(--orange)] text-white"
+                                  : "border-[var(--border-strong)] bg-white"
+                              }`}
+                            >
+                              {on && <Check size={12} />}
                             </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                            <div>
+                              <span className="block text-xs font-extrabold text-[var(--ink)]">
+                                {p.title}
+                              </span>
+                              <span className="block text-[11px] text-[var(--ink-muted)]">
+                                {p.detail}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-full bg-[var(--orange-soft)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--orange-deep)]">
+                            +{p.points}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-xs text-[var(--ink-muted)]">
+                  <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">
                       {rule?.name ?? plan.state} ·{" "}
                       {plan.funding === "fully-insured"
                         ? "Fully insured"
@@ -1797,7 +1973,7 @@ export default function Demo() {
                     <button
                       type="button"
                       onClick={startCase}
-                      className="btn-primary"
+                      className="btn-orange !py-2.5 !px-5 !text-sm"
                     >
                       Generate SCA Packet
                       <ArrowRight size={16} />
@@ -1805,17 +1981,17 @@ export default function Demo() {
                   </div>
                 </section>
               ) : (
-                <section className="card p-6 flex flex-col items-center justify-center text-center space-y-3">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--brand-soft)] text-[var(--brand-deep)]">
-                    <CheckCircle2 size={24} />
+                <section className="hs-card p-6 flex flex-col items-center justify-center text-center space-y-3 bg-[var(--surface-mint)]">
+                  <span className="grid h-14 w-14 place-items-center rounded-full bg-white text-[var(--mint)] shadow-sm">
+                    <CheckCircle2 size={28} />
                   </span>
-                  <h2 className="text-lg font-bold text-[var(--ink)]">
+                  <h2 className="font-display text-xl font-extrabold text-[var(--ink)]">
                     Great news: this therapist is in network!
                   </h2>
                   <p className="text-sm text-[var(--ink-soft)] max-w-sm">
-                    You do not need a Single Case Agreement for an in-network
-                    therapist. Pick an out-of-network therapist on the left to
-                    preview the SCA Case Lab.
+                    You do not need a Single Case Agreement here. Tap an
+                    out-of-network therapist on the left to see how we build an
+                    SCA case.
                   </p>
                 </section>
               )}
@@ -1831,24 +2007,23 @@ export default function Demo() {
                 <button
                   type="button"
                   onClick={() => go("results")}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-deep)] hover:underline mb-2"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--orange-deep)] hover:underline mb-2"
                 >
                   <ArrowLeft size={14} />
-                  Back to matches &amp; map
+                  Back to matches &amp; Case Lab
                 </button>
-                <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[var(--ink)]">
+                <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[var(--ink)]">
                   Your SCA Request Packet
                 </h1>
                 <p className="text-sm text-[var(--ink-soft)] mt-1">
-                  Review and customize each section, check them off, then copy
-                  or save as PDF.
+                  Review each section, check it off, then copy or print to PDF.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={copyAll}
-                  className="btn-secondary"
+                  className="btn-soft"
                 >
                   <Copy size={15} />
                   Copy full packet
@@ -1856,7 +2031,7 @@ export default function Demo() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="btn-primary"
+                  className="btn-orange"
                 >
                   <Printer size={15} />
                   Print / Save PDF
@@ -1867,50 +2042,44 @@ export default function Demo() {
             {copyStatus && (
               <div
                 role="status"
-                className="no-print rounded-xl bg-[var(--brand-soft)] border border-[var(--brand)] px-4 py-2.5 text-xs font-bold text-[var(--brand-deep)]"
+                className="no-print rounded-2xl bg-[var(--surface-mint)] border border-[var(--mint)] px-4 py-3 text-xs font-extrabold text-[var(--mint-deep)]"
               >
                 {copyStatus}
               </div>
             )}
 
-            {/* Gamified Readiness Progress Bar */}
-            <section className="card p-5 no-print">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <span className="text-sm font-bold text-[var(--ink)] inline-flex items-center gap-2">
-                  <Trophy
-                    size={16}
-                    className={
-                      reviewedParts.length === packet.length && packet.length > 0
-                        ? "text-[var(--brand)]"
-                        : "text-[var(--accent)]"
-                    }
+            {/* Readiness Progress + Section Tabs */}
+            <section className="hs-card p-5 no-print space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm font-extrabold">
+                  <span className="inline-flex items-center gap-2 text-[var(--ink)]">
+                    <Trophy size={16} className="text-[var(--orange)]" />
+                    {reviewedParts.length === packet.length && packet.length > 0
+                      ? "All sections reviewed! Ready to export."
+                      : `Packet checklist: ${reviewedParts.length} of ${packet.length} reviewed`}
+                  </span>
+                  <span className="text-[var(--orange-deep)]">
+                    {packet.length
+                      ? Math.round((reviewedParts.length / packet.length) * 100)
+                      : 0}
+                    %
+                  </span>
+                </div>
+                <div className="h-3 w-full rounded-full bg-[var(--bg)] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[var(--mint)] bar-fill"
+                    style={{
+                      width: `${
+                        packet.length
+                          ? (reviewedParts.length / packet.length) * 100
+                          : 0
+                      }%`,
+                    }}
                   />
-                  {reviewedParts.length === packet.length && packet.length > 0
-                    ? "All sections reviewed! Your packet is ready to export."
-                    : `Packet checklist: ${reviewedParts.length} of ${packet.length} sections reviewed`}
-                </span>
-                <span className="text-xs font-bold text-[var(--brand-deep)]">
-                  {packet.length
-                    ? Math.round((reviewedParts.length / packet.length) * 100)
-                    : 0}
-                  %
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-[#e8efeb] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[var(--brand)] bar-fill"
-                  style={{
-                    width: `${
-                      packet.length
-                        ? (reviewedParts.length / packet.length) * 100
-                        : 0
-                    }%`,
-                  }}
-                />
+                </div>
               </div>
 
-              {/* Section Tabs */}
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {packet.map((part, idx) => {
                   const done = reviewedParts.includes(idx);
                   const isCurrent = activePacketIdx === idx;
@@ -1925,7 +2094,7 @@ export default function Demo() {
                         <CheckCircle2
                           size={14}
                           className={
-                            isCurrent ? "text-[#34d399]" : "text-[var(--brand)]"
+                            isCurrent ? "text-[#5eead4]" : "text-[var(--mint)]"
                           }
                         />
                       ) : (
@@ -1938,24 +2107,24 @@ export default function Demo() {
               </div>
             </section>
 
-            {/* Active Editable Packet Section (Screen) */}
+            {/* Editable Active Section */}
             {packet[activePacketIdx] && (
-              <section className="card-elevated p-6 space-y-4 no-print">
+              <section className="hs-card p-6 space-y-4 no-print">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-extrabold text-[var(--ink)]">
+                    <h2 className="font-display text-xl font-black text-[var(--ink)]">
                       {packet[activePacketIdx].title}
                     </h2>
                     <p className="text-xs text-[var(--ink-muted)]">
-                      Demo draft. Replace bracketed placeholders with your real
-                      details before sending.
+                      Demo draft. Replace bracketed placeholders with verified
+                      info before sending.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => copyPart(activePacketIdx)}
-                      className="choice-pill !py-1.5 !px-3 !text-xs"
+                      className="choice-pill !py-1.5 !px-3.5 !text-xs"
                     >
                       <Copy size={13} />
                       Copy section
@@ -1978,7 +2147,7 @@ export default function Demo() {
                 </div>
 
                 <textarea
-                  rows={activePacketIdx === 0 ? 16 : 10}
+                  rows={activePacketIdx === 0 ? 15 : 9}
                   value={packet[activePacketIdx].content}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -1991,18 +2160,18 @@ export default function Demo() {
                       ),
                     );
                   }}
-                  className="w-full rounded-2xl border border-[var(--border-strong)] bg-[#fafcfb] p-4 font-mono text-[13px] leading-relaxed text-[var(--ink)] focus:border-[var(--brand)] focus:bg-white"
+                  className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] p-4 font-mono text-[13px] leading-relaxed text-[var(--ink)] focus:border-[var(--orange)] focus:bg-white"
                 />
 
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between">
                   <button
                     type="button"
                     disabled={activePacketIdx === 0}
                     onClick={() => setActivePacketIdx((i) => Math.max(0, i - 1))}
-                    className="btn-secondary !py-2 !px-3.5 !text-xs disabled:opacity-40"
+                    className="btn-soft !py-2 !px-4 !text-xs disabled:opacity-40"
                   >
                     <ArrowLeft size={14} />
-                    Previous section
+                    Previous
                   </button>
                   <button
                     type="button"
@@ -2012,7 +2181,7 @@ export default function Demo() {
                         Math.min(packet.length - 1, i + 1),
                       )
                     }
-                    className="btn-primary !py-2 !px-4 !text-xs disabled:opacity-40"
+                    className="btn-orange !py-2 !px-5 !text-xs disabled:opacity-40"
                   >
                     Next section
                     <ArrowRight size={14} />
@@ -2031,15 +2200,15 @@ export default function Demo() {
               ))}
             </div>
 
-            {/* State & Federal Law Citations */}
-            <section className="card p-6 space-y-4 no-print">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand-deep)]">
-                  <Scale size={18} />
+            {/* State & Federal Law Reference */}
+            <section className="hs-card p-6 space-y-4 no-print">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-[var(--surface-lavender)] text-[var(--lavender)]">
+                  <Scale size={19} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[var(--ink)]">
-                    State &amp; federal rules cited in this draft
+                  <h2 className="font-display text-lg font-extrabold text-[var(--ink)]">
+                    State &amp; federal laws cited in your case
                   </h2>
                   <p className="text-xs text-[var(--ink-muted)]">
                     {rule?.name}: {rule?.classification}. {rule?.verification}.
@@ -2054,7 +2223,7 @@ export default function Demo() {
                     href={link.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[#fafcfb] px-3 py-2 text-xs font-bold text-[var(--brand-deep)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--orange)] hover:bg-[var(--orange-soft)] hover:text-[var(--orange-deep)] transition-colors"
                   >
                     {link.name}
                     <ExternalLink size={12} />
@@ -2063,7 +2232,7 @@ export default function Demo() {
               </div>
               <p className="text-[11px] text-[var(--ink-muted)]">
                 Educational information, not legal advice. Confirm current state
-                law and plan documents before submitting anything.
+                law and plan terms before submitting anything.
               </p>
             </section>
           </div>
@@ -2072,12 +2241,12 @@ export default function Demo() {
 
       <footer className="border-t border-[var(--border)] bg-white/70 py-5 no-print">
         <div className="shell flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
-          <span className="font-bold text-[var(--ink)] inline-flex items-center gap-1.5">
-            <HeartHandshake size={15} className="text-[var(--brand)]" />
+          <span className="font-display font-extrabold text-[var(--ink)] inline-flex items-center gap-1.5">
+            <Sun size={15} className="text-[var(--orange)]" />
             Keep My Therapist
           </span>
           <span>
-            Live demo only. Profiles, availability, network status, and fees are
+            Live demo only. Profiles, openings, network status, and prices are
             sample data. Nothing is sent to an insurer.
           </span>
         </div>
