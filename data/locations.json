@@ -1,0 +1,21 @@
+[
+  {"name":"Upper West Side","borough":"Manhattan","zip":"10024","lat":40.786,"lng":-73.977},
+  {"name":"Harlem","borough":"Manhattan","zip":"10027","lat":40.811,"lng":-73.953},
+  {"name":"Midtown","borough":"Manhattan","zip":"10019","lat":40.764,"lng":-73.983},
+  {"name":"Chelsea","borough":"Manhattan","zip":"10011","lat":40.744,"lng":-73.997},
+  {"name":"East Village","borough":"Manhattan","zip":"10003","lat":40.73,"lng":-73.986},
+  {"name":"Park Slope","borough":"Brooklyn","zip":"11215","lat":40.671,"lng":-73.982},
+  {"name":"Williamsburg","borough":"Brooklyn","zip":"11211","lat":40.714,"lng":-73.951},
+  {"name":"Crown Heights","borough":"Brooklyn","zip":"11213","lat":40.668,"lng":-73.942},
+  {"name":"Brooklyn Heights","borough":"Brooklyn","zip":"11201","lat":40.695,"lng":-73.99},
+  {"name":"Flatbush","borough":"Brooklyn","zip":"11226","lat":40.646,"lng":-73.956},
+  {"name":"Astoria","borough":"Queens","zip":"11103","lat":40.764,"lng":-73.914},
+  {"name":"Jackson Heights","borough":"Queens","zip":"11372","lat":40.751,"lng":-73.881},
+  {"name":"Forest Hills","borough":"Queens","zip":"11375","lat":40.724,"lng":-73.848},
+  {"name":"Flushing","borough":"Queens","zip":"11354","lat":40.768,"lng":-73.829},
+  {"name":"Riverdale","borough":"Bronx","zip":"10463","lat":40.888,"lng":-73.91},
+  {"name":"Fordham","borough":"Bronx","zip":"10458","lat":40.861,"lng":-73.895},
+  {"name":"Pelham Bay","borough":"Bronx","zip":"10461","lat":40.851,"lng":-73.833},
+  {"name":"St. George","borough":"Staten Island","zip":"10301","lat":40.642,"lng":-74.08},
+  {"name":"New Springville","borough":"Staten Island","zip":"10314","lat":40.593,"lng":-74.161}
+]
