@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import "./patient-portal.css";
 import "./therapist-builder.css";
+import "./benefitflow.css";
 
 const sans = Inter({
   subsets: ["latin"],

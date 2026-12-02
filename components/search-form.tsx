@@ -16,8 +16,8 @@ type SearchProps = {
 
 export function DescribeSearch({ description, needs, setNeeds, setDescription, onContinue, onApply, onPreset }: SearchProps) {
   return <section className="builder">
-    <header className="builder-heading"><span className="portal-kicker">NYC DEMO · NO PERSONAL DETAILS NEEDED</span><h1 tabIndex={-1}>Find a therapist who <em>fits you.</em></h1>
-      <p>Build a picture of the care you’d like. Pick what matters and leave the rest open.</p></header>
+    <header className="builder-heading"><h2 tabIndex={-1}>What would feel right?</h2>
+      <p>Pick what matters to you. Leave the rest open.</p></header>
     <TraitChoices needs={needs} setNeeds={setNeeds} builder/>
     <details className="disclosure builder-shortcut">
       <summary><MessageCircle size={17}/> Prefer to describe it?<ChevronDown className="disclosure-icon" size={16}/></summary>
@@ -103,7 +103,7 @@ function TraitChoices({ needs, setNeeds, builder=false }: Pick<ReviewProps,"need
 
 export function ReviewSearch({needs,plan,setNeeds,setPlan,error,onSubmit}: ReviewProps) {
   return <form className="narrow review-form" onSubmit={onSubmit}>
-    <div className="page-heading"><h1 tabIndex={-1}>Let’s check the details.</h1><p>Keep what matters to you, then tell us which plan to check.</p></div>
+    <div className="page-heading"><h2>Check your plan</h2><p>No member number or insurance card needed for this demo.</p></div>
     <section className="review-section">
       <h2>Your preferences</h2>
       <TraitChoices needs={needs} setNeeds={setNeeds}/>

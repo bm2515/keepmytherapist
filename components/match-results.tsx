@@ -61,8 +61,19 @@ export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect
   const [more,setMore] = useState(false);
   const costs = active && plan.type ? estimateCosts(active.provider.fee,demoBenefits(plan.type)) : null;
   const shown = more ? matches : active && !matches.slice(0,4).includes(active) ? [...matches.slice(0,3),active] : matches.slice(0,4);
+  const estimate = active && costs && <div className="match-focus">
+    <div className="match-summary">
+      <div><h2>{active.provider.name}</h2><small>Sample cost per session</small>
+        <dl className="cost-receipt">{active.inNetwork ? <div><dt>In network</dt><dd>{money(costs.network)}</dd></div> : <>
+          <div><dt>Without an agreement</dt><dd>{money(costs.withoutAgreement)}</dd></div>
+          <div><dt>If the exception is approved</dt><dd>{money(costs.sca)}</dd></div>
+        </>}</dl></div>
+      {!active.inNetwork && <button type="button" className="button primary" onClick={onCase}>See how we’d build your case <ArrowRight size={17}/></button>}
+    </div>
+    <CostDetails key={active.provider.id} match={active} plan={plan}/>
+  </div>;
   return <section className="workspace">
-    <div className="page-heading"><h1 tabIndex={-1}>Your therapist matches.</h1>
+    <div className="page-heading"><h2>Your matches</h2>
       <p>{needs.location || "New York City"}{plan.insurer ? ` · ${insurers[plan.insurer]} ${plan.type}` : ""} <span className="sample-tag">Sample listings</span></p></div>
     <div className="browse-toolbar">
       <div className="segmented" aria-label="Filter by network">{([["all","All"],["network","In network"],["oon","Out of network"]] as const).map(([key,label]) =>
@@ -72,6 +83,7 @@ export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect
         <button type="button" aria-pressed={view==="map"} onClick={() => setView("map")}><MapPin size={15}/> Map</button>
       </div>
     </div>
+    {view==="list" && estimate}
     <div className={`result-grid view-${view}`}>
       <div className="result-list">
         {shown.length ? shown.map((match) => <MatchRow key={match.provider.id} match={match} active={active===match} onSelect={onSelect}/>) : <p className="empty">No sample listings for this filter.</p>}
@@ -81,12 +93,6 @@ export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect
         <div className="map-legend"><span><i className="pin-in"/> In network</span><span><i className="pin-out"/> Out of network</span><span><i className="pin-full"/> No opening</span></div>
       </div>
     </div>
-    {active && costs && <div className="match-focus">
-      <div className="match-summary">
-        <div><h2>{active.provider.name}</h2><p>{active.inNetwork ? `${money(costs.network)} in network` : `${money(costs.withoutAgreement)} without an agreement · ${money(costs.sca)} if approved`}</p><small>Sample cost per session</small></div>
-        {!active.inNetwork && <button type="button" className="button primary" onClick={onCase}>See how we’d build your case <ArrowRight size={17}/></button>}
-      </div>
-      <CostDetails key={active.provider.id} match={active} plan={plan}/>
-    </div>}
+    {view==="map" && estimate}
   </section>;
 }

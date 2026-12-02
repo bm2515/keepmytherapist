@@ -18,7 +18,7 @@ export function CaseExplanation({match,gap,needs,plan,onDraft,checked,onCheck}: 
   const facts = gapSteps(gap,needs);
   const coverage = stateRule(plan.state);
   return <section className="narrow">
-    <div className="page-heading"><h1 tabIndex={-1}>Here’s how we build your case.</h1>
+    <div className="page-heading"><h2>Here’s how we build your case</h2>
       <p>We show why your plan’s network may fall short and what you’re asking it to cover.</p></div>
     <ol className="case-path">
       <li>
@@ -89,7 +89,7 @@ export function PacketReview({packet,onChange,section,reviewed,onSection,onRevie
   const text = packet.map(({title,content}) => `${title}\n${content}`).join("\n\n");
   return <section className="narrow packet">
     <div className="no-print">
-      <div className="page-heading"><h1 tabIndex={-1}>Your request draft.</h1><p>Make it yours, one section at a time.</p></div>
+      <div className="page-heading"><h2>Your request draft</h2><p>Make it yours, one section at a time.</p></div>
       <div className="packet-note"><ShieldCheck size={17}/> Demo only. Replace the sample information before using this draft.</div>
       <div className="packet-progress">
         <div><strong>Section {section+1} of {packet.length}</strong><small>{reviewed.length} reviewed</small></div>
@@ -99,10 +99,10 @@ export function PacketReview({packet,onChange,section,reviewed,onSection,onRevie
       <textarea id="packet-text" className="packet-text" value={part.content} onChange={(event) => {setStatus("");onChange(section,event.target.value);}}/>
       <div className="screen-actions packet-actions">
         <button type="button" className="subtle" onClick={() => window.print()}><Printer size={16}/> Print / Save PDF</button>
-        {last ? <button type="button" className="button primary" onClick={onSave}>Save to My cases <ArrowRight size={17}/></button>
+        {last ? <button type="button" className="button primary" onClick={onSave}>Save and track request <ArrowRight size={17}/></button>
           : <button type="button" className="button primary" onClick={() => {onReview();pick(section+1);}}>Review next section <ArrowRight size={17}/></button>}
       </div>
-      {!last && <button type="button" className="subtle packet-save" onClick={onSave}>Save to My cases <ArrowRight size={15}/></button>}
+      {!last && <button type="button" className="subtle packet-save" onClick={onSave}>Save and track request <ArrowRight size={15}/></button>}
       {status && <p className="copy-status" role="status">{status}</p>}
       <details className="disclosure packet-tools">
         <summary>Copy and source options <ChevronDown className="disclosure-icon" size={16}/></summary>

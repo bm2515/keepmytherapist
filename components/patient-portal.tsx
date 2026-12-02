@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronDown, FileText, Inbox, Mail, Phone, Play, Plus, Send, ShieldCheck } from "lucide-react";
-import { caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, nextAction, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
+import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronDown, FileText, Inbox, Mail, MessageCircle, Phone, Play, Plus, Send, ShieldCheck } from "lucide-react";
+import { demoBenefits, estimateCosts } from "../lib/cost";
+import type { Match } from "../lib/match";
+import type { Plan } from "../lib/model";
+import { caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, groupCases, nextAction, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
+import { money } from "./match-results";
 
 const messageLabels:Record<MessageKind,string> = {request:"Review message",followup:"Write a follow-up",escalation:"Draft a DFS complaint",appeal:"Prepare an appeal"};
 
@@ -9,17 +13,19 @@ function notice() {
 }
 
 export function CasesDashboard({cases,onOpen,onNew}: {cases:PatientCase[]; onOpen:(id:string)=>void; onNew:()=>void}) {
+  const groups = groupCases(cases);
   return <section className="portal">
     <div className="portal-heading page-heading"><div><span className="portal-kicker">YOUR REQUESTS</span><h1 tabIndex={-1}>My cases.</h1><p>Keep track of your requests and what comes next.</p></div>
       <button type="button" className="button primary" onClick={onNew}><Plus size={17}/> Find a therapist</button></div>
     {notice()}
-    <div className="case-list">
-      {!cases.length && <div className="portal-empty"><Inbox size={26}/><h2>No cases yet</h2><p>Once you save a request draft, it will show up here.</p></div>}
-      {cases.map((item) => <button key={item.id} type="button" className="case-list-row" onClick={() => onOpen(item.id)}>
+    <div className="case-groups">{groups.map(({title,items}) => <div key={title}><strong>{items.length}</strong><span>{title}</span></div>)}</div>
+    {!cases.length && <div className="case-list portal-empty"><Inbox size={26}/><h2>No cases yet</h2><p>Once you save a request draft, it will show up here.</p></div>}
+    {groups.filter(({items}) => items.length>0).map(({title,items}) => <section className="case-bucket" key={title}><h2>{title}</h2><div className="case-list">
+      {items.map((item) => <button key={item.id} type="button" className="case-list-row" onClick={() => onOpen(item.id)}>
         <span className="portal-icon"><FileText size={20}/></span><span><strong>{item.therapist}</strong><small>{caseInsurer(item)} · {caseDate(item.opened)}</small></span>
         <span className={`case-status ${item.status}`}>{statuses[item.status]}</span><ArrowRight size={17}/>
       </button>)}
-    </div>
+    </div></section>)}
     <p className="fine-print portal-footnote">Cases are saved in this browser only.</p>
   </section>;
 }
@@ -83,10 +89,11 @@ function Calls({item,day,onUpdate}: {item:PatientCase;day:string;onUpdate:(item:
   </div>;
 }
 
-function MessageComposer({item,initial,onBack,onSend}: {item:PatientCase;initial:Composer;onBack:()=>void;onSend:(input:Composer)=>void}) {
+function MessageComposer({item,initial,onBack,onSend,embedded=false}: {item:PatientCase;initial:Composer;onBack:()=>void;onSend:(input:Composer)=>void;embedded?:boolean}) {
   const [message,setMessage] = useState(initial);
-  return <section className="narrow portal-compose"><button type="button" className="subtle back" onClick={onBack}><ArrowLeft size={16}/> Back to case</button>
-    <div className="page-heading"><span className="portal-kicker">OUTBOX · SIMULATION</span><h1 tabIndex={-1}>{initial.kind==="request" ? "Review your message." : `${messageLabels[initial.kind]}.`}</h1><p>Make changes and check what’s attached before simulating the send.</p></div>
+  const Heading = embedded ? "h2" : "h1";
+  return <section className="narrow portal-compose"><button type="button" className="subtle back" onClick={onBack}><ArrowLeft size={16}/> {embedded ? "Back to messages" : "Back to case"}</button>
+    <div className="page-heading"><span className="portal-kicker">OUTBOX · SIMULATION</span><Heading tabIndex={-1}>{initial.kind==="request" ? "Review your message" : messageLabels[initial.kind]}</Heading><p>Make changes and check what’s attached before simulating the send.</p></div>
     {notice()}
     <form className="message-form" onSubmit={(event) => {event.preventDefault();onSend(message);}}>
       <label htmlFor="compose-to">To (demo recipient)</label>
@@ -102,6 +109,62 @@ function MessageComposer({item,initial,onBack,onSend}: {item:PatientCase;initial
       </details>
       <div className="screen-actions"><button type="submit" className="button primary" disabled={!message.subject.trim() || !message.body.trim()}>Simulate send <Send size={16}/></button></div>
     </form>
+  </section>;
+}
+
+export function PatientUpdates({item,cases,onUpdate,onOpen,onWorkspace,onQuestions}: {
+  item:PatientCase|undefined; cases:PatientCase[]; onUpdate:(item:PatientCase)=>void; onOpen:(id:string)=>void; onWorkspace:()=>void;onQuestions:()=>void;
+}) {
+  const [message,setMessage] = useState<Composer|null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const composing = message!==null;
+  useEffect(() => {panel.current?.querySelector<HTMLElement>(composing ? ".portal-compose h2" : ".thread-heading")?.focus({preventScroll:true});},[composing]);
+  if (!item) return <div className="patient-thread"><h2>Your case messages</h2><p className="fine-print">Choose a saved case to open its conversation.</p>
+    {cases.map((entry) => <button key={entry.id} className="subtle" type="button" onClick={() => onOpen(entry.id)}>{entry.therapist}<ArrowRight size={15}/></button>)}</div>;
+  const day = clockDate(item,dateOnly(new Date()));
+  const action = nextAction(item,day);
+  const canReply = item.status==="sent" || item.status==="review";
+  return <div ref={panel}>{message ? <MessageComposer embedded item={item} initial={message} onBack={() => setMessage(null)} onSend={(input) => {
+    const next = sendMessage(item,input,day);
+    if (next!==item) {onUpdate(next);setMessage(null);}
+  }}/> : <section className="patient-thread">
+    <h2 className="thread-heading" tabIndex={-1}>{item.therapist} <span className={`case-status ${item.status}`}>{statuses[item.status]}</span></h2>
+    <p className="bubble-stamp">{caseInsurer(item)} · Simulated conversation</p>
+    <div className="message-bubbles">
+      {!item.messages.length && <div className="chat-bubble">Your request is ready to review. Check the letter and attachments before you send.</div>}
+      {item.messages.map((entry,index) => <details className={`chat-bubble ${entry.from==="patient" ? "bubble-sent" : ""}`} key={index} open={entry.from==="insurer" && index===item.messages.length-1}>
+        <summary><small>{entry.from==="patient" ? "You" : "Insurer · simulated"} · {caseDate(entry.at)}</small><strong>{entry.subject}</strong></summary>
+        <p>{entry.body}</p>
+      </details>)}
+    </div>
+    <p className="thread-next"><strong>{action.title}</strong><span>{action.detail}</span></p>
+    {action.action && <button className="button primary thread-send" type="button" onClick={() => action.action && setMessage(compose(item,action.action))}>{messageLabels[action.action]} <ArrowRight size={15}/></button>}
+    <div className="thread-tools">
+      {canReply && <button type="button" className="subtle" onClick={() => onUpdate(simulate(item,"reply",day))}><Play size={14}/> Simulate insurer reply</button>}
+      <button type="button" className="subtle" onClick={onWorkspace}><FileText size={14}/> Open case workspace</button>
+      <button type="button" className="subtle" onClick={onQuestions}><MessageCircle size={14}/> Ask a question</button>
+    </div>
+  </section>}</div>;
+}
+
+export function PatientQuestions({item,match,plan,onUpdates}: {item:PatientCase|undefined;match:Match|undefined;plan:Plan;onUpdates:()=>void}) {
+  const [selected,setSelected] = useState("");
+  const costs = item && match && plan.type && match.provider.name===item.therapist && plan.type===item.plan.type && plan.insurer===item.plan.insurer
+    ? estimateCosts(match.provider.fee,demoBenefits(plan.type)) : null;
+  const action = item ? nextAction(item,clockDate(item,dateOnly(new Date()))) : null;
+  const prompts = [
+    {topic:"What could I pay?",answer:costs ? `The sample cost is ${money(costs.withoutAgreement)} per session without an agreement or ${money(costs.sca)} if approved at in-network cost-sharing. Confirm the rate and your share with your insurer before booking.` : "Your plan and the therapist’s rate determine what you pay. Check your sample estimate in Matches and confirm the real cost with your insurer."},
+    {topic:"What’s happening with my request?",answer:item ? `Your demo case is marked “${statuses[item.status]}.” Open Case messages to see your latest update.` : "There’s no selected case yet. Save a request draft to see updates."},
+    {topic:"What should I do next?",answer:action ? `${action.title}. ${action.detail}` : "Start by comparing available therapists. If your network falls short, you can see how to build a request."},
+  ];
+  return <section className="patient-thread">
+    <p className="bubble-stamp">Today · Demo conversation</p>
+    <div className="chat-bubble">What would you like to know?</div>
+    {prompts.filter(({topic}) => topic===selected).map(({topic,answer}) => <div className="message-bubbles" key={topic}>
+      <div className="chat-bubble bubble-sent">{topic}</div><div className="chat-bubble" role="status">{answer}</div>
+    </div>)}
+    <div className="quick-questions" aria-label="Common questions">{prompts.map(({topic}) => <button key={topic} className="chip" aria-pressed={topic===selected} type="button" onClick={() => setSelected(topic)}>{topic}</button>)}</div>
+    <button type="button" className="subtle" onClick={onUpdates}><ArrowLeft size={14}/> Back to messages</button>
   </section>;
 }
 
@@ -133,7 +196,7 @@ export function CaseWorkspace({item,onUpdate,onBack}: {item:PatientCase;onUpdate
       <div><span className="portal-kicker">NEXT STEP</span><h2>{action.title}</h2><p>{action.detail}</p></div>
       {action.action && <button className="button primary" type="button" onClick={() => write(action.action!)}>{messageLabels[action.action]}<ArrowRight size={16}/></button>}
     </div>
-    <CaseTimeline item={item}/>
+    <div className="workspace-case-grid"><CaseTimeline item={item}/><section aria-label="Case record">
     <div className="portal-tabs" aria-label="Case sections">{([["messages","Messages",item.messages.length],["documents","Documents",item.documents.length],["calls","Call log",item.calls.length]] as const).map(([key,label,count]) =>
       <button type="button" key={key} aria-pressed={key===tab} onClick={() => setTab(key)}>{label}<span>{count}</span></button>)}</div>
     {tab==="messages" ? <Messages item={item}/> : tab==="documents" ? <Documents item={item} onUpdate={onUpdate}/> : <Calls item={item} day={day} onUpdate={onUpdate}/>}
@@ -153,5 +216,6 @@ export function CaseWorkspace({item,onUpdate,onBack}: {item:PatientCase;onUpdate
           <button type="button" className="button secondary" onClick={() => {onUpdate(simulate(item,"deny",day));setTab("messages");}}>Simulate denial</button>
         </div>
       </div></details>}
+    </section></div>
   </section>}</div>;
 }

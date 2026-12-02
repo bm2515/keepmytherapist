@@ -1,5 +1,4 @@
-.my-cases-link { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); padding:7px 11px; border-radius:8px; font-size:13px; font-weight:650; white-space:nowrap; }
-.my-cases-link:hover,.packet-save:hover { color:var(--violet-ink); background:var(--lavender); }
+.packet-save:hover { color:var(--violet-ink); background:var(--lavender); }
 .packet-save { margin:8px 0; }
 .portal { width:min(848px,calc(100% - 64px)); margin:32px auto 52px; }
 .portal-compose { padding-top:28px; }

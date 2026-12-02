@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {addBusinessDays,clocks,compose,createCase,nextAction,sendMessage,simulate} from "./portal";
+import {addBusinessDays,clocks,compose,createCase,groupCases,nextAction,sendMessage,simulate} from "./portal";
 import type {Plan} from "./model";
 
 const plan:Plan = {insurer:"aetna",type:"PPO",state:"NY",funding:"fully-insured"};
@@ -7,6 +7,14 @@ const day = "2026-12-04";
 const makeCase = () => createCase("example1","Example therapist",plan,[{title:"Request letter",content:"Sample request content."},{title:"Network-gap attempt log",content:"Sample log."}],[],day);
 
 describe("patient case portal", () => {
+  it("groups every status without duplicating cases", () => {
+    const item = makeCase();
+    const grouped = groupCases([item,...(["sent","review","appeal","followup","denied","approved"] as const).map((status) => ({...item,id:status,status}))]);
+    expect(grouped.map(({title,items}) => [title,items.map(({status}) => status)])).toEqual([
+      ["Ready to review",["draft"]],["With the insurer",["sent","review","appeal"]],
+      ["Needs your attention",["followup","denied"]],["Approved",["approved"]],
+    ]);
+  });
   it("tracks the 3 and 10 business day clocks from separate start points for eligible plans", () => {
     const item = makeCase();
     expect(addBusinessDays(day,3)).toBe("2026-12-09");

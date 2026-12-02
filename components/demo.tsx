@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, FolderOpen, HeartHandshake } from "lucide-react";
+import { ArrowLeft, FolderOpen, HeartHandshake, Search } from "lucide-react";
+import { Invitation, Landing, Walkthrough, type PatientStep } from "./benefitflow";
 import { CaseExplanation, PacketReview } from "./case-flow";
 import { MatchResults } from "./match-results";
-import { CasesDashboard, CaseWorkspace } from "./patient-portal";
+import { CasesDashboard, CaseWorkspace, PatientQuestions, PatientUpdates } from "./patient-portal";
 import { DescribeSearch, ReviewSearch } from "./search-form";
 import { buildPacket } from "../lib/case";
 import { interpret, mergePreferences } from "../lib/interpret";
@@ -13,22 +14,17 @@ import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
-type Screen = "describe" | "review" | "results" | "case" | "packet" | "portal";
+type Screen = "home" | PatientStep | "portal";
 type Filter = "all" | "network" | "oon";
 type Draft = { providerId: string; caseId:string; parts: ReturnType<typeof buildPacket>; section: number; reviewed: number[] };
 type Evidence = Parameters<typeof CaseExplanation>[0]["checked"];
 
-const backLinks = {
-  review:["describe","Edit description"],
-  results:["review","Edit search"],
-  case:["results","Back to matches"],
-  packet:["case","Back to case"],
-} as const;
-const steps = ["Your needs","Matches","Your case","Draft"];
-const stepIndex = {review:0,results:1,case:2,packet:3};
+const backLinks:Record<PatientStep,Screen> = {describe:"home",review:"describe",results:"review",case:"results",packet:"case",updates:"packet",questions:"updates"};
 
 export default function Demo() {
-  const [screen,setScreen] = useState<Screen>("describe");
+  const [screen,setScreen] = useState<Screen>("home");
+  const [patientStep,setPatientStep] = useState<PatientStep>("describe");
+  const [invited,setInvited] = useState(false);
   const [description,setDescription] = useState("");
   const [parsedDescription,setParsedDescription] = useState<string|null>(null);
   const [needs,setNeeds] = useState<Needs>(() => interpret("").needs);
@@ -50,6 +46,9 @@ export default function Demo() {
     window.scrollTo({top:0,behavior:"instant"});
     main.current?.querySelector("h1")?.focus({preventScroll:true});
   },[screen]);
+  useEffect(() => {
+    if (screen==="describe" && invited) main.current?.querySelector<HTMLElement>(".builder-heading h2")?.focus({preventScroll:true});
+  },[screen,invited]);
 
   const ranked = useMemo(() => plan.insurer && plan.type ? rankProviders(providers,needs,plan) : [],[needs,plan]);
   const matches = useMemo(() => ranked.filter((match) =>
@@ -58,7 +57,18 @@ export default function Demo() {
   const active = matches.find((match) => match.provider.id===selected) ?? matches[0];
   const gap = useMemo(() => networkGap(ranked,needs,plan),[ranked,needs,plan]);
 
-  function go(next:Screen) { setError("");setScreen(next); }
+  function go(next:Screen) {
+    setError("");
+    if (next!=="home" && next!=="portal") setPatientStep(next);
+    setScreen(next);
+  }
+  function openWorkspace() {
+    setCaseId(null);
+    go("portal");
+  }
+  function updateCase(item:NonNullable<typeof activeCase>) {
+    updatePatientCases((prior) => prior.map((saved) => saved.id===item.id ? item : saved));
+  }
   function clearCase() { setDraft(null);setChecked([]); }
 
   function applyDescription(text:string,preset=false) {
@@ -105,25 +115,29 @@ export default function Demo() {
       return [createCase(draft.caseId,active.provider.name,plan,draft.parts,draft.reviewed,dateOnly(new Date())),...prior];
     });
     setCaseId(draft.caseId);
-    go("portal");
+    go("updates");
   }
-  const searchStep = screen!=="describe" && screen!=="portal" ? screen : null;
-  const current = searchStep ? stepIndex[searchStep] : 0;
+  const walkthrough = screen!=="home" && screen!=="portal" ? screen : null;
+  function back() {
+    if (screen==="describe" && invited) {setInvited(false);return;}
+    if (screen==="updates" && (!draft || draft.caseId!==activeCase?.id)) {go("describe");return;}
+    if (walkthrough) go(backLinks[walkthrough]);
+  }
   return <div className="app-shell">
     <header className="topbar no-print"><div className="wide topbar-inner">
-      <button className="brand" type="button" onClick={() => go("describe")}><span className="brand-icon"><HeartHandshake size={18}/></span>Keep My Therapist</button>
-      <button type="button" className="my-cases-link" onClick={() => {setCaseId(null);go("portal");}}><FolderOpen size={16}/> My cases</button>
+      <button className="brand" type="button" onClick={() => go("home")}><span className="brand-icon"><HeartHandshake size={15}/></span><span>Keep My Therapist</span></button>
+      {screen==="home" ? <button type="button" className="button primary benefit-start" onClick={() => go(patientStep)}>Get started</button>
+        : <nav className="benefit-toggle" aria-label="Demo views">
+          <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => go(patientStep)}>Patient</button>
+          <button type="button" aria-current={screen==="portal" ? "page" : undefined} onClick={() => go("portal")}>Workspace</button>
+        </nav>}
     </div></header>
-    {searchStep && <nav className="stage-nav wide no-print" aria-label="Progress">
-      <button className="subtle back" type="button" onClick={() => go(backLinks[searchStep][0])}><ArrowLeft size={16}/>{backLinks[searchStep][1]}</button>
-      <ol>{steps.map((label,index) => <li key={label} aria-current={current===index ? "step" : undefined} className={current>index ? "completed" : ""}>
-        <span className="stage-number">{current>index ? <Check size={13} aria-label="Complete"/> : index+1}</span><span>{label}</span>
-      </li>)}</ol>
-    </nav>}
     <main ref={main}>
-      {screen==="describe" && <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
+      {screen==="home" && <Landing onPatient={() => go(patientStep)} onWorkspace={openWorkspace}/>}
+      {walkthrough && <Walkthrough step={walkthrough} onBack={back}>
+      {screen==="describe" && (invited ? <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
         onApply={() => applyDescription(description)} onContinue={() => {applyDescription(description);go("review");}}
-        onPreset={(text) => {applyDescription(text,true);go("review");}}/>}
+        onPreset={(text) => {applyDescription(text,true);go("review");}}/> : <Invitation onStart={() => setInvited(true)}/>)}
       {screen==="review" && <ReviewSearch needs={needs} plan={plan} setNeeds={(value) => {setNeeds(value);clearCase();}} setPlan={(value) => {setPlan(value);clearCase();setError("");}} error={error} onSubmit={search}/>}
       {screen==="results" && <MatchResults matches={matches} active={active} needs={needs} plan={plan} filter={filter}
         onFilter={(value) => {setFilter(value);setSelected("");}} onSelect={select} onCase={openCase}/>}
@@ -133,9 +147,20 @@ export default function Demo() {
         onSection={(section) => setDraft((prior) => prior ? {...prior,section} : prior)}
         onReview={() => setDraft((prior) => prior ? {...prior,reviewed:[...new Set([...prior.reviewed,prior.section])]} : prior)}
         onChange={(section,content) => setDraft((prior) => prior ? {...prior,reviewed:prior.reviewed.filter((item) => item!==section),parts:prior.parts.map((part,index) => index===section ? {...part,content} : part)} : prior)}/>}
-      {screen==="portal" && (activeCase ? <CaseWorkspace key={activeCase.id} item={activeCase} onBack={() => setCaseId(null)}
-        onUpdate={(item) => updatePatientCases((prior) => prior.map((saved) => saved.id===item.id ? item : saved))}/>
-        : <CasesDashboard cases={cases} onOpen={setCaseId} onNew={() => go("describe")}/>)}
+      {screen==="updates" && <PatientUpdates key={activeCase?.id} item={activeCase} cases={cases} onUpdate={updateCase} onOpen={setCaseId}
+        onWorkspace={() => go("portal")} onQuestions={() => go("questions")}/>}
+      {screen==="questions" && <PatientQuestions item={activeCase} match={active} plan={plan} onUpdates={() => go("updates")}/>}
+      </Walkthrough>}
+      {screen==="portal" && <div className="benefit-workspace">
+        <aside className="workspace-nav no-print" aria-label="Workspace navigation">
+          <span>WORKSPACE</span><button type="button" aria-current="page" onClick={openWorkspace}><FolderOpen size={16}/> Cases</button>
+          <button type="button" onClick={() => go("describe")}><Search size={16}/> Find care</button>
+          <button type="button" onClick={() => go("home")}><ArrowLeft size={16}/> Back to site</button>
+          <small>Demo workspace</small>
+        </aside>
+        <div className="workspace-body">{activeCase ? <CaseWorkspace key={activeCase.id} item={activeCase} onBack={() => setCaseId(null)} onUpdate={updateCase}/>
+        : <CasesDashboard cases={cases} onOpen={(id) => {setCaseId(id);setPatientStep("updates");}} onNew={() => go("describe")}/>}</div>
+      </div>}
     </main>
     <footer className="wide footer no-print"><span>Keep My Therapist</span><span>Demo only. Providers, openings, network status and prices are fictional.</span></footer>
   </div>;

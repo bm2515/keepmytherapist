@@ -14,6 +14,16 @@ export type PatientCase = {
   events:{status:Status; at:string}[]; messages:CaseMessage[]; calls:Call[];
 };
 
+export function groupCases(cases:PatientCase[]) {
+  const groups:{title:string;statuses:Status[]}[] = [
+    {title:"Ready to review",statuses:["draft"]},
+    {title:"With the insurer",statuses:["sent","review","appeal"]},
+    {title:"Needs your attention",statuses:["followup","denied"]},
+    {title:"Approved",statuses:["approved"]},
+  ];
+  return groups.map(({title,statuses}) => ({title,items:cases.filter((item) => statuses.includes(item.status))}));
+}
+
 export function dateOnly(date:Date) {
   return date.toISOString().slice(0,10);
 }

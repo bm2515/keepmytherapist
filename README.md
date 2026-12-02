@@ -15,11 +15,11 @@ Open http://localhost:3000. The Next.js app can also build on Vercel with no sec
 
 ## Live walkthrough
 
-1. Build a therapist profile by tapping preferences. Use the description shortcut to add preferences in your own words, or choose **Find OCD care** for a ready-made example. Review the preferences and Aetna PPO coverage.
-2. Compare the top out-of-network match with the in-network listings. On a phone, switch from **List** to **Map** to see the locations.
+1. Choose **I’m a patient** to open the invitation. Start with a therapist profile: tap preferences, describe what you want, or choose **Find OCD care** for a ready-made example. Review the preferences and Aetna PPO coverage.
+2. Compare the top out-of-network match with the in-network listings. Switch from **List** to **Map** to see the locations and look at the sample cost per session.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
-4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save to My cases**.
-5. In the case workspace, review the documents and compose the simulated request. Use **Live demo controls** to advance the clock, show insurer replies or decisions, and try a follow-up or appeal. Nothing is sent.
+4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save and track request**.
+5. Review the simulated message and attachments, then follow replies in the conversation. Choose **Ask a question** for a short summary, or switch to **Workspace** for status groups, document review, the call log, and demo controls for reminders and decisions. Nothing is sent.
 6. Use **Find anxiety support** for the in-network path. Under **Plan state and funding**, switch to self-funded to show why the New York request language changes.
 
 For the seven-minute presentation, reserve the middle three minutes for this walkthrough. Before it, show results against your pre-set experiment thresholds; after it, name what you learned and what you would test next. The fixture results are not market validation.
