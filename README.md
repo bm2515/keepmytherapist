@@ -15,18 +15,19 @@ Open http://localhost:3000. The Next.js app can also build on Vercel with no sec
 
 ## Live walkthrough
 
-1. Choose **Find OCD care** or describe a fictional patient’s needs. Review the tappable preferences and Aetna PPO coverage.
+1. Build a therapist profile by tapping preferences. Use the description shortcut to add preferences in your own words, or choose **Find OCD care** for a ready-made example. Review the preferences and Aetna PPO coverage.
 2. Compare the top out-of-network match with the in-network listings. On a phone, switch from **List** to **Map** to see the locations.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
-4. Open the draft and review it one section at a time. Edit, copy, or print it.
-5. Use **Find anxiety support** for the in-network path. Under **Plan state and funding**, switch to self-funded to show why the New York request language changes.
+4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save to My cases**.
+5. In the case workspace, review the documents and compose the simulated request. Use **Live demo controls** to advance the clock, show insurer replies or decisions, and try a follow-up or appeal. Nothing is sent.
+6. Use **Find anxiety support** for the in-network path. Under **Plan state and funding**, switch to self-funded to show why the New York request language changes.
 
 For the seven-minute presentation, reserve the middle three minutes for this walkthrough. Before it, show results against your pre-set experiment thresholds; after it, name what you learned and what you would test next. The fixture results are not market validation.
 
 ## What is real
 
 - `npm run data:generate` rebuilds 228 fictional profiles across five boroughs. The generator uses public NPPES taxonomy and ZIP rows as background seed when reachable. It does not publish identifiable registry records or attach invented traits to real clinicians. Offline regeneration: `npm run data:generate -- --synthetic`.
-- This is not an insurer or clinical directory. Profiles, map points, openings, network status, benefits and prices are illustrative. No accounts, insurer calls, submissions, persistence, analytics or LLM calls. The deterministic interpreter runs in the browser; its unused provider stub is selected by `NEXT_PUBLIC_INTERPRET_PROVIDER=llm` and falls back locally.
+- This is not an insurer or clinical directory. Profiles, map points, openings, network status, benefits and prices are illustrative. Cases and simulated messages are stored only in the current browser. Use fictional information. There are no accounts, real calls, submissions, emails, analytics or LLM calls. The deterministic interpreter runs in the browser; its unused provider stub is selected by `NEXT_PUBLIC_INTERPRET_PROVIDER=llm` and falls back locally.
 - New York's detailed branch uses 11 NYCRR §§ 38.4–38.5 and N.Y. Insurance Law §§ 4804, 3241 and 4910. The rule uses reasonable distance for an expressly requested in-person visit, not a fixed time or mileage threshold. Other state classifications come from the Maker Day 3 research deck (33 access, 15 network rules including DC, 3 no state network law) and require current plan-specific verification before generating legal assertions. Federal references are conditional.
 - Case strength is a rules-based teaching aid, not insurer approval odds. No verified insurer approval data is available. Before real patient use, verify directory, benefits, applicable law, data handling, patient consent and authorization workflows.
 

@@ -71,8 +71,8 @@ export function CaseExplanation({match,gap,needs,plan,onDraft,checked,onCheck}: 
   </section>;
 }
 
-export function PacketReview({packet,onChange,section,reviewed,onSection,onReview}: {
-  packet:Packet; onChange:(section:number,content:string)=>void; section:number; reviewed:number[]; onSection:(section:number)=>void; onReview:()=>void;
+export function PacketReview({packet,onChange,section,reviewed,onSection,onReview,onSave}: {
+  packet:Packet; onChange:(section:number,content:string)=>void; section:number; reviewed:number[]; onSection:(section:number)=>void; onReview:()=>void; onSave:()=>void;
 }) {
   const [status,setStatus] = useState("");
   const part = packet[section];
@@ -99,15 +99,16 @@ export function PacketReview({packet,onChange,section,reviewed,onSection,onRevie
       <textarea id="packet-text" className="packet-text" value={part.content} onChange={(event) => {setStatus("");onChange(section,event.target.value);}}/>
       <div className="screen-actions packet-actions">
         <button type="button" className="subtle" onClick={() => window.print()}><Printer size={16}/> Print / Save PDF</button>
-        {last ? <button type="button" className="button primary" onClick={() => {onReview();void copy(text);}}>Copy packet <Copy size={16}/></button>
+        {last ? <button type="button" className="button primary" onClick={onSave}>Save to My cases <ArrowRight size={17}/></button>
           : <button type="button" className="button primary" onClick={() => {onReview();pick(section+1);}}>Review next section <ArrowRight size={17}/></button>}
       </div>
+      {!last && <button type="button" className="subtle packet-save" onClick={onSave}>Save to My cases <ArrowRight size={15}/></button>}
       {status && <p className="copy-status" role="status">{status}</p>}
       <details className="disclosure packet-tools">
         <summary>Copy and source options <ChevronDown className="disclosure-icon" size={16}/></summary>
         <div className="disclosure-body detail-copy">
           <div className="copy-options"><button className="button secondary" type="button" onClick={() => void copy(part.content)}><Copy size={15}/>Copy section</button>
-            {!last && <button className="button secondary" type="button" onClick={() => void copy(text)}><Copy size={15}/>Copy packet</button>}</div>
+            <button className="button secondary" type="button" onClick={() => void copy(text)}><Copy size={15}/>Copy packet</button></div>
           <p>Federal sources to check:</p>
           <div className="source-links">{federal.map((link) => <a key={link.name} href={link.url} target="_blank" rel="noreferrer">{link.name}<ExternalLink size={12}/></a>)}</div>
         </div>

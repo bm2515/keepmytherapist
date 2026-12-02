@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {interpret} from "./interpret";
+import {interpret, mergePreferences} from "./interpret";
 import {emptyPlan, presets, providers} from "./model";
 import {networkGap, rankProviders} from "./match";
 import {demoBenefits, estimateCosts} from "./cost";
@@ -14,6 +14,13 @@ function scenario(preset = 0) {
   return {needs,plan,ranked,match:ranked[0],gap:networkGap(ranked,needs,plan)};
 }
 describe("description", () => {
+  it("adds text suggestions without dropping hand-picked preferences", () => {
+    const prior = interpret("Anxiety, Spanish, in person in Astoria").needs;
+    const parsed = interpret("Anxiety, CBT, Spanish, evenings in Park Slope").needs;
+    expect(mergePreferences(prior,parsed)).toMatchObject({
+      specialties:["Anxiety"],languages:["Spanish"],formats:["In person"],modalities:["CBT"],availability:["Evenings"],location:"Park Slope",
+    });
+  });
   it("extracts care preferences, neighborhood and coverage", () => {
     const {needs,plan} = scenario();
     expect(needs).toMatchObject({specialties:["OCD"],modalities:["ERP"],languages:["Spanish"],formats:["In person"],gender:["Woman"],availability:["Evenings"],ages:["Adults"],location:"Park Slope"});

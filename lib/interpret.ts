@@ -30,6 +30,11 @@ const insurerTerms: Record<Insurer,string> = {
 export const labels: Record<Kind,string> = {specialties:"Focus", modalities:"Approach", languages:"Language", formats:"Format", availability:"Schedule", ages:"Age group", gender:"Therapist gender"};
 export const options = Object.fromEntries(Object.entries(dictionary).map(([kind, terms]) => [kind, Object.keys(terms)])) as Record<Kind, string[]>;
 export const kinds = Object.keys(options) as Kind[];
+export function mergePreferences(prior:Needs,parsed:Needs):Needs {
+  const next = {...prior,location:parsed.location || prior.location,continuity:prior.continuity || parsed.continuity};
+  for (const kind of kinds) next[kind] = [...new Set([...prior[kind],...parsed[kind]])];
+  return next;
+}
 const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().replace(/[-‐–]/g," ").replace(/[’']/g,"").replace(/\s+/g," ").trim();
 const matches = (text: string, term: string) => [...text.matchAll(new RegExp(`\\b(?:${term})\\b`, "g"))].some((match) => {
   const clause = text.slice(0, match.index).split(/[,.!?;]|\b(?:but|and)\b/).at(-1) ?? "";

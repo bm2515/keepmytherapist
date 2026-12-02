@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
+import "./patient-portal.css";
+import "./therapist-builder.css";
 
 const sans = Inter({
   subsets: ["latin"],
