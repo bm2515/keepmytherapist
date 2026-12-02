@@ -7,9 +7,9 @@ import { locations } from "../lib/model";
 
 export function pinColor(match: Match) {
   if (match.inNetwork) {
-    return match.provider.openingDays === null ? "#9C948D" : "#00A878";
+    return match.provider.openingDays === null ? "#73727c" : "#206b56";
   }
-  return match.provider.openingDays === null ? "#9C948D" : "#F47D31";
+  return match.provider.openingDays === null ? "#73727c" : "#7856f6";
 }
 
 export default function ProviderMap({
@@ -29,7 +29,8 @@ export default function ProviderMap({
 
   useEffect(() => {
     if (!host.current) return;
-    const instance = L.map(host.current, { scrollWheelZoom: false }).setView(
+    const container = host.current;
+    const instance = L.map(container, { scrollWheelZoom: false, zoomAnimation: false }).setView(
       [40.731, -73.959],
       11,
     );
@@ -40,7 +41,10 @@ export default function ProviderMap({
     }).addTo(instance);
     map.current = instance;
     layer.current = L.layerGroup().addTo(instance);
+    const observer = new ResizeObserver(() => instance.invalidateSize({pan:false}));
+    observer.observe(container);
     return () => {
+      observer.disconnect();
       instance.remove();
       map.current = null;
       layer.current = null;
@@ -66,7 +70,7 @@ export default function ProviderMap({
       const { provider } = match;
       const focused = provider.id === selected;
       const label = document.createElement("span");
-      label.textContent = `${provider.name} (${match.fit ?? 0}% fit)`;
+      label.textContent = match.fit === null ? provider.name : `${provider.name} (${match.fit}% fit)`;
       if (focused) {
         L.circleMarker([provider.lat, provider.lng], {
           radius: 19,
@@ -98,7 +102,7 @@ export default function ProviderMap({
       !map.current.getBounds().contains([active.provider.lat, active.provider.lng])
     ) {
       map.current.panTo([active.provider.lat, active.provider.lng], {
-        animate: true,
+        animate: false,
       });
     }
   }, [matches, selected]);

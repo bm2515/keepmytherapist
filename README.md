@@ -15,10 +15,11 @@ Open http://localhost:3000. The Next.js app can also build on Vercel with no sec
 
 ## Live walkthrough
 
-1. Choose **Find OCD care** or describe a fictional patient’s needs. Confirm the parsed preferences and Aetna PPO coverage.
-2. Compare the top out-of-network match with the in-network listings. Open the reimbursement calculation and show why an opening is not the same as an in-person opening.
-3. Review the network-gap funnel and case strength factors. Build, edit, copy or print the request packet.
-4. Use **Find anxiety support** for the in-network path. Switch funding to self-funded to show why the New York request language changes.
+1. Choose **Find OCD care** or describe a fictional patient’s needs. Review the tappable preferences and Aetna PPO coverage.
+2. Compare the top out-of-network match with the in-network listings. On a phone, switch from **List** to **Map** to see the locations.
+3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
+4. Open the draft and review it one section at a time. Edit, copy, or print it.
+5. Use **Find anxiety support** for the in-network path. Under **Plan state and funding**, switch to self-funded to show why the New York request language changes.
 
 For the seven-minute presentation, reserve the middle three minutes for this walkthrough. Before it, show results against your pre-set experiment thresholds; after it, name what you learned and what you would test next. The fixture results are not market validation.
 

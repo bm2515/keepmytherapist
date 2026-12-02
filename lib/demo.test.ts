@@ -5,6 +5,7 @@ import {networkGap, rankProviders} from "./match";
 import {demoBenefits, estimateCosts} from "./cost";
 import {assessCase, buildPacket} from "./case";
 import {states} from "./law";
+import {gapSteps,planPathway} from "./case-summary";
 
 function scenario(preset = 0) {
   const {needs,plan:parsed} = interpret(presets[preset].description);
@@ -51,6 +52,16 @@ describe("session cost", () => {
   });
 });
 describe("case and state rules", () => {
+  it("explains the network gap in order and presents the right plan pathway", () => {
+    const {gap,needs,plan} = scenario();
+    expect(gapSteps(gap,needs).map(({count}) => count)).toEqual([
+      gap.listed.length,gap.clinical.length,gap.timely.length,0,0,
+    ]);
+    expect(gapSteps(gap,needs)[3].label).toBe("Can see you in person");
+    expect(planPathway(plan).summary).toContain("3 business days");
+    expect(planPathway({...plan,funding:"self-funded"}).summary).toContain("ERISA");
+    expect(planPathway({...plan,state:"CA"}).title).toBe("Verify the California pathway");
+  });
   it("uses the verified NY route only for fully insured NY coverage", () => {
     const {gap,match,needs,plan} = scenario();
     const score = assessCase(gap,match,needs,plan);
