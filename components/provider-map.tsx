@@ -15,8 +15,8 @@ export default function ProviderMap({matches,selected,onSelect,location}:{matche
   useEffect(() => {
     if (!host.current) return;
     const instance = L.map(host.current,{scrollWheelZoom:false}).setView([40.731,-73.959],11);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
-      attribution:"&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> &copy; <a href='https://carto.com/attributions'>CARTO</a>", maxZoom:19,
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:"&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>", maxZoom:19,
     }).addTo(instance);
     map.current = instance;
     layer.current = L.layerGroup().addTo(instance);

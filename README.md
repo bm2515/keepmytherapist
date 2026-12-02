@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The Next.js app can also build on Vercel with no secrets or paid API calls. Leaflet loads CARTO light tiles with OpenStreetMap attribution. The ranked list and case flow still work without tiles.
+Open http://localhost:3000. The Next.js app can also build on Vercel with no secrets or paid API calls. Leaflet loads OpenStreetMap tiles with attribution. The ranked list and case flow still work without tiles.
 
 ## Live walkthrough
 
