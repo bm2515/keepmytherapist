@@ -14,13 +14,14 @@ const copy:Record<PatientStep,{label:string;title:string;detail:string;phone:str
   questions:{label:"ANYTIME",title:"You can just ask.",detail:"Get a plain-language answer about the case, the cost, or what you can do next.",phone:"Therapy support"},
 };
 
-export function Landing({onPatient,onWorkspace}: {onPatient:()=>void;onWorkspace:()=>void}) {
+export function Landing({onPatient,onWorkspace,onExplore}: {onPatient:()=>void;onWorkspace:()=>void;onExplore:()=>void}) {
   return <section className="benefit-landing">
     <div className="benefit-hero">
       <span className="benefit-eyebrow">FOR OUT-OF-NETWORK THERAPY</span>
       <h1 tabIndex={-1}>Find the right care.<br/>Make the <em>case for it.</em></h1>
       <p>Find a therapist who fits, see what your plan may cover, and ask for an exception if your network can’t meet your needs.</p>
       <div className="benefit-actions"><button type="button" className="button secondary" onClick={onWorkspace}>Case workspace</button>
+           <button type="button" className="button secondary" onClick={onExplore}>Try the network explorer</button>
         <button type="button" className="button primary" onClick={onPatient}>I’m a patient <ArrowRight size={16}/></button></div>
     </div>
     <div className="benefit-how"><p>HOW IT WORKS</p><ol>

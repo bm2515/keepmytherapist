@@ -5,6 +5,7 @@ import { ArrowLeft, FolderOpen, HeartHandshake, Search } from "lucide-react";
 import { Invitation, Landing, Walkthrough, type PatientStep } from "./benefitflow";
 import { CaseExplanation, PacketReview } from "./case-flow";
 import { MatchResults } from "./match-results";
+import { NetworkExplorer } from "./network-explorer";
 import { CasesDashboard, CaseWorkspace, PatientQuestions, PatientUpdates } from "./patient-portal";
 import { DescribeSearch, ReviewSearch } from "./search-form";
 import { buildPacket } from "../lib/case";
@@ -14,7 +15,7 @@ import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
-type Screen = "home" | PatientStep | "portal";
+type Screen = "home" | PatientStep | "portal" | "explore";
 type Filter = "all" | "network" | "oon";
 type Draft = { providerId: string; caseId:string; parts: ReturnType<typeof buildPacket>; section: number; reviewed: number[] };
 type Evidence = Parameters<typeof CaseExplanation>[0]["checked"];
@@ -59,7 +60,7 @@ export default function Demo() {
 
   function go(next:Screen) {
     setError("");
-    if (next!=="home" && next!=="portal") setPatientStep(next);
+    if (next!=="home" && next!=="portal" && next!=="explore") setPatientStep(next);
     setScreen(next);
   }
   function openWorkspace() {
@@ -117,7 +118,7 @@ export default function Demo() {
     setCaseId(draft.caseId);
     go("updates");
   }
-  const walkthrough = screen!=="home" && screen!=="portal" ? screen : null;
+  const walkthrough = screen!=="home" && screen!=="portal" && screen!=="explore" ? screen : null;
   function back() {
     if (screen==="describe" && invited) {setInvited(false);return;}
     if (screen==="updates" && (!draft || draft.caseId!==activeCase?.id)) {go("describe");return;}
@@ -129,11 +130,13 @@ export default function Demo() {
       {screen==="home" ? <button type="button" className="button primary benefit-start" onClick={() => go(patientStep)}>Get started</button>
         : <nav className="benefit-toggle" aria-label="Demo views">
           <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => go(patientStep)}>Patient</button>
+          <button type="button" aria-current={screen==="explore" ? "page" : undefined} onClick={() => go("explore")}>Explorer</button>
           <button type="button" aria-current={screen==="portal" ? "page" : undefined} onClick={() => go("portal")}>Workspace</button>
         </nav>}
     </div></header>
     <main ref={main}>
-      {screen==="home" && <Landing onPatient={() => go(patientStep)} onWorkspace={openWorkspace}/>}
+      {screen==="home" && <Landing onPatient={() => go(patientStep)} onWorkspace={openWorkspace} onExplore={() => go("explore")}/>}
+      {screen==="explore" && <NetworkExplorer onContinue={(value,next) => {setNeeds(value);setPlan(next);clearCase();setFilter("all");setSelected("");setInvited(true);go("results");}}/>}
       {walkthrough && <Walkthrough step={walkthrough} onBack={back}>
       {screen==="describe" && (invited ? <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
         onApply={() => applyDescription(description)} onContinue={() => {applyDescription(description);go("review");}}
