@@ -35,6 +35,7 @@ export default function Demo() {
   const [screen,setScreen] = useState<Screen>("home");
   const [patientStep,setPatientStep] = useState<PatientStep|null>(null);
   const [signedIn,setSignedIn] = useState(false);
+  const [recordsReviewed,setRecordsReviewed] = useState(false);
   const [records,setRecords] = useState<MedicalRecords|null>(null);
   const [outreach,setOutreach] = useState<OutreachRun|null>(null);
   const [outreachDone,setOutreachDone] = useState(false);
@@ -81,10 +82,11 @@ export default function Demo() {
     setScreen(next);
   }
   function findCare() {
-    go(!signedIn ? "signin" : !coverage ? "insurance" : "explore");
+    go(!signedIn ? "signin" : !coverage ? "insurance" : recordsReviewed ? "explore" : "benefits");
   }
   function changeInsurance() {
     clearCase();
+    setRecordsReviewed(false);
     setRecords(null);setOutreach(null);setOutreachDone(false);
     setPatientStep(null);
     go("insurance");
@@ -162,7 +164,7 @@ export default function Demo() {
       <button className="brand" type="button" onClick={() => go("home")}><span className="brand-icon"><HeartHandshake size={15}/></span><span>Keep My Therapist</span></button>
       {screen==="home" ? <nav className="benefit-toggle" aria-label="Demo views"><button type="button" onClick={() => go("insights")}>SCA Insights</button><button type="button" className="button primary benefit-start" onClick={findCare}>Get started</button></nav>
         : <nav className="benefit-toggle" aria-label="Demo views">
-          {coverage && !["insurance","signin","benefits"].includes(screen) && <InsuranceAdded/>}
+          {coverage && !["insurance","signin","benefits"].includes(screen) && <InsuranceAdded onClick={() => go("benefits")}/>}
           <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => patientStep && (coverage || patientStep==="updates") ? go(patientStep) : findCare()}>Patient</button>
           <button type="button" aria-current={screen==="explore" ? "page" : undefined} onClick={findCare}>Explorer</button>
           <button type="button" aria-current={screen==="portal" ? "page" : undefined} onClick={() => go("portal")}>Workspace</button>
@@ -173,12 +175,12 @@ export default function Demo() {
       {screen==="home" && <Landing onPatient={findCare} onWorkspace={openWorkspace} onExplore={findCare}/>}
       {screen==="insights" && <ScaInsights/>}
       {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, Leo</h1><p>Continue with the sample patient profile. No account needed.</p></div>
-        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
+        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "benefits" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
       {screen==="insurance" && <section className="onboarding"><button type="button" className="subtle" onClick={() => go(coverage ? "benefits" : "signin")}><ArrowLeft size={15}/> Back</button>
         <div className="page-heading"><span className="benefit-kicker">YOUR COVERAGE</span><h1 tabIndex={-1}>{coverage ? "Change your insurance card" : "Add your insurance card"}</h1><p>Add it once, then use it to check benefits and find therapists.</p></div>
         <CoverageCapture onDone={() => {setSignedIn(true);go("benefits");}}/></section>}
       {screen==="benefits" && coverage && <BenefitsEligibility coverage={coverage} onChange={changeInsurance} onContinue={() => {setSignedIn(true);go("records");}}/>}
-      {screen==="records" && <RecordsStep onBack={() => go("benefits")} onContinue={(useRecords) => {setRecords(useRecords ? sampleRecords : null);go("explore");}}/>}
+      {screen==="records" && <RecordsStep onBack={() => go("benefits")} onContinue={(useRecords) => {setRecords(useRecords ? sampleRecords : null);setRecordsReviewed(true);go("explore");}}/>}
       {(screen==="explore" || screen==="outreach") && coverage && <div hidden={screen==="outreach"}><NetworkExplorer records={records} initialPicked={records?.documented} contacted={outreachDone ? outreach?.contacts.length ?? 0 : 0}
         canKeepTherapist={Boolean(records && providers.find(({id}) => id===records.therapistId)?.insurers.every((insurer) => insurer!==coverage.insurer))}
         onDescribe={() => go("describe")} onContinue={(value,ids,area,id) => {setNeeds(value);setNearby(area);clearCase();setFilter("all");setExplorerMatchIds(ids.length ? new Set(ids) : null);setSelected(id ?? "");setMatchBack("explore");go("results");}}

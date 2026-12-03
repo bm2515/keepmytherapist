@@ -13,8 +13,10 @@ export function InsuranceCard({ coverage }: { coverage: Coverage }) {
   </div>;
 }
 
-export function InsuranceAdded() {
-  return <span className="coverage-chip"><CheckCircle2 size={15}/> Insurance added</span>;
+export function InsuranceAdded({onClick}: {onClick?:()=>void}) {
+  const label = <><CheckCircle2 size={15}/> Insurance added</>;
+  return onClick ? <button type="button" className="coverage-chip" aria-label="Insurance added: view benefits" onClick={onClick}>{label}</button>
+    : <span className="coverage-chip">{label}</span>;
 }
 
 const dollars = (amount:number) => amount.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
