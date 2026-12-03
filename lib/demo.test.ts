@@ -4,6 +4,7 @@ import {emptyPlan, presets, providers} from "./model";
 import {networkGap, rankProviders} from "./match";
 import {demoBenefits, estimateCosts} from "./cost";
 import {assessCase, buildPacket} from "./case";
+import {evidenceLabel, evidenceNeeds, sampleRecords} from "./records";
 import {states} from "./law";
 import {gapSteps,planPathway} from "./case-summary";
 
@@ -80,6 +81,24 @@ describe("case and state rules", () => {
     expect(buildPacket(match,needs,plan)[0].content).toContain("3 business days");
     expect(buildPacket(match,needs,selfFunded)[0].content).not.toContain("11 NYCRR");
     expect(buildPacket(match,needs,{...plan,state:"CA"})[0].content).toContain("Verify current state law");
+  });
+  it("separates clinical evidence from preferences and only asserts continuity for the current therapist", () => {
+    const {needs,plan} = scenario();
+    const evidence = evidenceNeeds(needs,sampleRecords);
+    expect(evidence.specialties).toEqual(["ADHD"]);
+    expect(evidence.languages).toEqual([]);
+    expect(evidenceLabel(sampleRecords,"In person")).toBe("Backed by your records");
+    expect(evidenceLabel(sampleRecords,"Mandarin")).toBe("Your preference");
+    const ranked = rankProviders(providers,needs,plan);
+    const current = ranked.find(({provider}) => provider.id===sampleRecords.therapistId)!;
+    const packet = buildPacket(current,needs,plan,sampleRecords,true,"SIMULATED OUTREACH");
+    expect(packet[0].content).toContain("summary documents ADHD");
+    expect(packet.find(({title}) => title==="Continuity of care")?.content).toContain("current treating therapist");
+    expect(packet.find(({title}) => title==="Clinical and provider details")?.content).toContain("only in-person option");
+    expect(packet.find(({title}) => title==="Network-gap attempt log")?.content).toBe("SIMULATED OUTREACH");
+    const different = buildPacket(ranked.find(({provider}) => provider.id!==sampleRecords.therapistId)!,needs,plan,sampleRecords);
+    expect(different.find(({title}) => title==="Continuity of care")?.content).toContain("does not assert continuity");
+    expect(different.find(({title}) => title==="Clinical and provider details")?.content).not.toContain("only in-person option");
   });
   it("matches the deck's 33 / 15 / 3 classification without claiming other states are verified", () => {
     expect(states).toHaveLength(51);

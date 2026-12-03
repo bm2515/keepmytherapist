@@ -7,6 +7,7 @@ import { defaultPrice, explore, filterSections, findTrait, leo, profileDetails, 
 import { useCoverage } from "../lib/coverage";
 import { locations, type Needs, type Provider } from "../lib/model";
 import { interpret } from "../lib/interpret";
+import { evidenceLabel, type MedicalRecords } from "../lib/records";
 
 const ExplorerMap = dynamic(() => import("./explorer-map"), {ssr:false,loading:() => <div className="explorer-map"/>});
 const icons = {language:Languages,gender:UserRound,parent:UsersRound,immigrant:Globe,focus:Brain,approach:Wrench,format:Building2,availability:CalendarDays,age:UsersRound};
@@ -35,8 +36,14 @@ function needsFrom(picked:string[],location:string):Needs {
 
 const customPrice = ({min,max}:Price) => min!==defaultPrice.min || max!==defaultPrice.max;
 
-function FilterDialog({picked,price,center,radius,insurer,bounds,onClose,onApply}:{
+function FilterSource({records,label}:{records?:MedicalRecords|null;label:string}) {
+  const source = evidenceLabel(records,label);
+  return <small className="filter-source" data-backed={source==="Backed by your records"}>{source}</small>;
+}
+
+function FilterDialog({picked,price,center,radius,insurer,bounds,records,onClose,onApply}:{
   picked:string[];price:Price;center:string;radius:number;insurer:Parameters<typeof explore>[2];bounds:Bounds|null;
+  records?:MedicalRecords|null;
   onClose:()=>void;onApply:(picked:string[],price:Price)=>void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -67,11 +74,11 @@ function FilterDialog({picked,price,center,radius,insurer,bounds,onClose,onApply
       <div className="filter-body">
         <section><h3>Selected</h3><div className="filter-pills">
           {!draft.length && !customPrice(range) && <p className="filter-muted">Nothing selected yet.</p>}
-          {draft.map((label) => <button type="button" key={label} aria-label={`Remove ${label}`} onClick={() => toggle(label)}>{label}<X size={14}/></button>)}
+          {draft.map((label) => <button type="button" key={label} aria-label={`Remove ${label}`} onClick={() => toggle(label)}>{label}<FilterSource records={records} label={label}/><X size={14}/></button>)}
           {customPrice(range) && !invalidPrice && <button type="button" aria-label="Remove price range" onClick={resetPrice}>${range.min} to ${range.max}<X size={14}/></button>}
         </div></section>
         <section><h3>Recommended for you</h3><div className="filter-recommended">
-          {leo.map((label) => <button type="button" key={label} aria-pressed={draft.includes(label)} onClick={() => toggle(label)}><ChoiceIcon label={label} size={29}/>{label}</button>)}
+          {leo.map((label) => <button type="button" key={label} aria-pressed={draft.includes(label)} onClick={() => toggle(label)}><ChoiceIcon label={label} size={25}/>{label}<FilterSource records={records} label={label}/></button>)}
         </div></section>
         <section><h3>Price range</h3><p className="filter-muted">Estimated fee per session before insurance</p>
           <div className="price-histogram" aria-hidden="true">{bins.map((count,index) => <span key={index} style={{height:`${Math.max(4,100*count/peak)}%`}}/>)}</div>
@@ -83,7 +90,7 @@ function FilterDialog({picked,price,center,radius,insurer,bounds,onClose,onApply
         </section>
         {filterSections.map(({title,traits}) => <section key={title}>
           <h3>{title}</h3><div className="filter-pills">{(title==="Language"&&!languages ? traits.slice(0,4) : traits).map(({label}) =>
-            <button type="button" key={label} aria-pressed={draft.includes(label)} onClick={() => toggle(label)}><ChoiceIcon label={label}/>{label}</button>)}</div>
+            <button type="button" key={label} aria-pressed={draft.includes(label)} onClick={() => toggle(label)}><ChoiceIcon label={label}/>{label}{records?.documented.includes(label) && <FilterSource records={records} label={label}/>}</button>)}</div>
           {title==="Language" && <button type="button" className="filter-more" aria-expanded={languages} onClick={() => setLanguages(!languages)}>{languages ? "Show fewer languages" : "Show more languages"}<ChevronDown size={15}/></button>}
         </section>)}
       </div>
@@ -93,18 +100,18 @@ function FilterDialog({picked,price,center,radius,insurer,bounds,onClose,onApply
   </dialog>;
 }
 
-function Illustration({variant,index}:{variant:number;index:number}) {
-  const [back,accent,ink,skin] = shades[variant];
+function Illustration({variant,index,initials}:{variant:number;index:number;initials:string}) {
+  const [back,accent,ink] = shades[variant];
   return <svg viewBox="0 0 300 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <rect width="300" height="156" fill={back}/>
     <circle cx="220" cy="41" r="60" fill="#fff" opacity=".43"/>
     <path d="M0 134Q71 96 146 134T300 122V156H0Z" fill={accent} opacity=".28"/>
     {index===0 ? <>
-      <path d="M82 156c9-42 30-53 68-53s60 11 70 53" fill={accent}/>
-      <path d="M139 90h23v22l-12 10-11-10z" fill={skin}/>
-      <ellipse cx="150" cy="70" rx="30" ry="34" fill={ink}/>
-      <path d="M126 70q1-16 16-20 17 9 31 9v18q-4 25-23 25t-24-25z" fill={skin}/>
-      <path d="M138 73h2m18 0h2m-17 13q7 6 14 0" fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round"/>
+      <path d="M0 115C67 115 84 24 148 24s91 76 152 76" fill="none" stroke={accent} strokeWidth="1.5" opacity=".7"/>
+      <path d="M0 129C67 129 84 39 148 39s91 75 152 75" fill="none" stroke={accent} strokeWidth="1.5" opacity=".6"/>
+      <circle cx="150" cy="73" r="43" fill={ink}/>
+      <circle cx="150" cy="73" r="47" fill="none" stroke={ink} opacity=".33"/>
+      <text x="150" y="83" fill="white" textAnchor="middle" fontSize="29" fontWeight="650" letterSpacing=".5">{initials}</text>
     </> : index===1 ? <>
       <path d="M70 117h160M99 121v18m103-18v18" stroke={ink} strokeWidth="6" strokeLinecap="round"/>
       <rect x="94" y="70" width="110" height="53" rx="14" fill={accent}/>
@@ -129,7 +136,7 @@ function ResultCard({provider,inNetwork,active,onHighlight,onCompare}:{
     onMouseEnter={() => onHighlight(provider.id)} onMouseLeave={() => onHighlight(null)} onFocus={() => onHighlight(provider.id)}
     onBlur={(event) => {if (!event.currentTarget.contains(event.relatedTarget)) onHighlight(null);}}>
     <div className="therapist-art">
-      <Illustration variant={info.art} index={image}/>
+      <Illustration variant={info.art} index={image} initials={provider.name.split(/\s+/).slice(0,2).map((name) => name[0]).join("")}/>
       <span className={`listing-network${inNetwork ? " in-network" : ""}`}>{inNetwork ? "In network" : "Out of network"}</span>
       <div className="art-dots" aria-label="Profile illustrations">{["Portrait","Office","Telehealth"].map((name,index) =>
         <button type="button" key={name} aria-label={name} aria-pressed={index===image} onClick={() => setImage(index)}/>)}</div>
@@ -143,11 +150,14 @@ function ResultCard({provider,inNetwork,active,onHighlight,onCompare}:{
   </article>;
 }
 
-export function NetworkExplorer({onContinue,onDescribe}:{onContinue:(needs:Needs,ids:string[],id?:string)=>void;onDescribe:()=>void}) {
+export function NetworkExplorer({onContinue,onDescribe,onOutreach,records,contacted,canKeepTherapist,initialPicked=[]}:{
+  onContinue:(needs:Needs,ids:string[],nearby:Provider[],id?:string)=>void;onDescribe:()=>void;
+  onOutreach:(location:string,matches:Provider[],mandarin:boolean)=>void;records:MedicalRecords|null;contacted:number;canKeepTherapist:boolean;initialPicked?:string[];
+}) {
   const [center,setCenter] = useState("Park Slope");
   const [where,setWhere] = useState(center);
   const [radius,setRadius] = useState(5);
-  const [picked,setPicked] = useState<string[]>([]);
+  const [picked,setPicked] = useState<string[]>(initialPicked);
   const [price,setPrice] = useState(defaultPrice);
   const [filters,setFilters] = useState(false);
   const [followMap,setFollowMap] = useState(true);
@@ -191,7 +201,7 @@ export function NetworkExplorer({onContinue,onDescribe}:{onContinue:(needs:Needs
     const place = locations.find(({name}) => name.toLowerCase()===text.trim().toLowerCase());
     if (place && place.name!==center) {setCenter(place.name);resetViewport();}
   }
-  function compare(id?:string) {onContinue(needsFrom(picked,center),[...matchIds],id);}
+  function compare(id?:string,keep=false) {onContinue(needsFrom(picked,center),keep ? [] : [...matchIds],result.nearby,id);}
   const share = result.nearby.length ? result.remaining.length/result.nearby.length : 0;
 
   return <section className="explorer">
@@ -214,6 +224,11 @@ export function NetworkExplorer({onContinue,onDescribe}:{onContinue:(needs:Needs
       <div className="explorer-shortcuts"><button type="button" className="subtle" onClick={onDescribe}>Describe in your own words</button>
         <button type="button" className="button secondary" onClick={tryLeo}><Sparkles size={15}/> Try Leo</button></div>
     </div>
+    <div className="explorer-records">
+      <div>{records ? <div className="criteria-tags">{records.documented.map((label) => <span key={label}>{label}<FilterSource records={records} label={label}/></span>)}</div> : <span className="fine-print">Checking the directory is only the first step.</span>}</div>
+      <div className="explorer-shortcuts">{records && canKeepTherapist && <button type="button" className="subtle" onClick={() => compare(records.therapistId,true)}>Compare my current therapist</button>}
+        <button type="button" className="button secondary" onClick={() => onOutreach(center,result.remaining,picked.includes("Mandarin") || Boolean(records?.familyContext))}>{contacted ? `View outreach log (${contacted})` : "Reach out for me"}</button></div>
+    </div>
     {filterCount>0 && <div className="explorer-applied" aria-label="Applied filters">{picked.map((label) => <button type="button" key={label} aria-label={`Remove ${label}`} onClick={() => setPicked((prior) => prior.filter((item) => item!==label))}>{label}<X size={13}/></button>)}
       {customPrice(price) && <button type="button" aria-label="Remove price range" onClick={() => setPrice(defaultPrice)}>${price.min} to ${price.max}<X size={13}/></button>}</div>}
     <div className="explorer-results">
@@ -235,7 +250,7 @@ export function NetworkExplorer({onContinue,onDescribe}:{onContinue:(needs:Needs
     </div>
     {filterCount>0 && <details className="explorer-breakdown"><summary>See how your filters narrowed the search</summary><ol>{result.steps.map(({label,total,network}) =>
       <li key={label}><span>{label}</span><span>{total} total · {network} in network</span></li>)}</ol></details>}
-    {filters && <FilterDialog picked={picked} price={price} center={center} radius={radius} insurer={insurer} bounds={bounds} onClose={closeFilters}
+    {filters && <FilterDialog picked={picked} price={price} center={center} radius={radius} insurer={insurer} bounds={bounds} records={records} onClose={closeFilters}
       onApply={(choices,range) => {setPicked(choices);setPrice(range);closeFilters();}}/>}
   </section>;
 }

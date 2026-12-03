@@ -1,5 +1,6 @@
 import {describe,expect,it} from "vitest";
-import {addBusinessDays,clocks,compose,createCase,groupCases,nextAction,responseDeadline,sendMessage,simulate} from "./portal";
+import {addBusinessDays,attachShortlist,clocks,compose,createCase,groupCases,nextAction,requestShortlist,responseDeadline,resubmissionReminder,sendMessage,simulate} from "./portal";
+import {insurerOutreachTitle,outreachContacts,outreachDocument,runOutreach} from "./outreach";
 import type {Plan} from "./model";
 
 const plan:Plan = {insurer:"aetna",type:"PPO",state:"NY",funding:"fully-insured"};
@@ -63,5 +64,35 @@ describe("patient case portal", () => {
     const sent = sendMessage(draft,compose(draft,"request"),day);
     expect(sendMessage(sent,compose(sent,"request"),day)).toBe(sent);
     expect(simulate(sent,"advance",day).today).toBe("2026-12-09");
+  });
+  it("logs in-network outreach on business days with transcripts and no actual send", () => {
+    const list = outreachContacts("aetna","Park Slope");
+    const run = runOutreach(list,day,true);
+    expect(run.end).toBe("2026-12-18");
+    expect(run.attempts[0]).toMatchObject({date:"2026-12-07",method:"Email"});
+    expect(run.attempts.at(-1)).toMatchObject({date:run.end,method:"Call",outcome:"Earliest opening was beyond 10 business days"});
+    expect(run.attempts.filter(({transcript}) => transcript)).toHaveLength(list.length);
+    expect(outreachDocument(run)).toContain("No offices were contacted");
+    expect(outreachDocument(run)).toContain("No Mandarin-speaking clinician available");
+  });
+  it("requires the insurer shortlist log and starts a demo follow-up without resetting the complaint clock", () => {
+    const draft = {...makeCase(),location:"Park Slope",outreachProviderIds:outreachContacts("aetna","Park Slope").map(({id}) => id)};
+    const sent = sendMessage(draft,compose(draft,"request"),day);
+    const reply = requestShortlist(sent,day);
+    expect(reply.status).toBe("followup");
+    expect(reply.messages.at(-1)?.body).toContain(reply.shortlist!.run.contacts[0].name);
+    expect(reply.shortlist!.run.contacts.every(({id}) => !draft.outreachProviderIds.includes(id))).toBe(true);
+    expect(sendMessage(reply,compose(reply,"resubmit"),reply.today)).toBe(reply);
+    const logged = attachShortlist(reply);
+    expect(logged.today).toBe(logged.shortlist!.run.end);
+    expect(nextAction(logged,logged.today).action).toBe("resubmit");
+    const message = compose(logged,"resubmit");
+    expect(sendMessage(logged,{...message,attachments:[0]},logged.today)).toBe(logged);
+    const updated = sendMessage(logged,message,logged.today);
+    expect(updated.status).toBe("review");
+    expect(updated.messages.at(-1)?.attachments.some(({title}) => title===insurerOutreachTitle)).toBe(true);
+    expect(resubmissionReminder(updated)).toBe(addBusinessDays(updated.today,3));
+    expect(clocks(updated)).toEqual(clocks(sent));
+    expect(resubmissionReminder(simulate(updated,"approve",updated.today))).toBeNull();
   });
 });

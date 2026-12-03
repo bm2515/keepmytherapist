@@ -16,8 +16,15 @@ import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
 import { planOf, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
+import { RecordsStep } from "./medical-records";
+import { OutreachProgress } from "./outreach";
+import { ScaInsights } from "./sca-insights";
+import { outreachContacts, outreachDocument, runOutreach, type OutreachRun } from "../lib/outreach";
+import { evidenceNeeds, sampleRecords, type MedicalRecords } from "../lib/records";
+import { findTrait } from "../lib/explore";
+import type { Provider } from "../lib/model";
 
-type Screen = "home" | PatientStep | "portal" | "explore" | "signin" | "insurance" | "benefits";
+type Screen = "home" | PatientStep | "portal" | "explore" | "signin" | "insurance" | "benefits" | "records" | "outreach" | "insights";
 type Filter = "all" | "network" | "oon";
 type Draft = { providerId: string; caseId:string; parts: ReturnType<typeof buildPacket>; section: number; reviewed: number[] };
 type Evidence = Parameters<typeof CaseExplanation>[0]["checked"];
@@ -28,6 +35,10 @@ export default function Demo() {
   const [screen,setScreen] = useState<Screen>("home");
   const [patientStep,setPatientStep] = useState<PatientStep|null>(null);
   const [signedIn,setSignedIn] = useState(false);
+  const [records,setRecords] = useState<MedicalRecords|null>(null);
+  const [outreach,setOutreach] = useState<OutreachRun|null>(null);
+  const [outreachDone,setOutreachDone] = useState(false);
+  const [nearby,setNearby] = useState<Provider[]>([]);
   const [matchBack,setMatchBack] = useState<"review"|"explore">("explore");
   const [description,setDescription] = useState("");
   const [parsedDescription,setParsedDescription] = useState<string|null>(null);
@@ -50,7 +61,7 @@ export default function Demo() {
     if (previousScreen.current===screen) return;
     previousScreen.current = screen;
     window.scrollTo({top:0,behavior:"instant"});
-    main.current?.querySelector("h1")?.focus({preventScroll:true});
+    main.current?.querySelector<HTMLHeadingElement>("h1:not([hidden] h1)")?.focus({preventScroll:true});
   },[screen]);
 
   const ranked = useMemo(() => plan.insurer && plan.type ? rankProviders(providers,needs,plan) : [],[needs,plan]);
@@ -61,7 +72,8 @@ export default function Demo() {
   const directMatch = filter==="all" && selected ? ranked.find(({provider}) => provider.id===selected) : undefined;
   const shownMatches = directMatch && !matches.includes(directMatch) ? [directMatch,...matches.slice(0,23)] : matches;
   const active = shownMatches.find((match) => match.provider.id===selected) ?? shownMatches[0];
-  const gap = useMemo(() => networkGap(ranked,needs,plan),[ranked,needs,plan]);
+  const documentedNeeds = useMemo(() => evidenceNeeds(needs,records),[needs,records]);
+  const gap = useMemo(() => networkGap(ranked,documentedNeeds,plan),[ranked,documentedNeeds,plan]);
 
   function go(next:Screen) {
     setError("");
@@ -73,6 +85,7 @@ export default function Demo() {
   }
   function changeInsurance() {
     clearCase();
+    setRecords(null);setOutreach(null);setOutreachDone(false);
     setPatientStep(null);
     go("insurance");
   }
@@ -100,6 +113,7 @@ export default function Demo() {
     setFilter("all");
     setSelected("");
     setExplorerMatchIds(null);
+    setNearby([]);
     setMatchBack("review");
     go("results");
   }
@@ -113,7 +127,9 @@ export default function Demo() {
   function openDraft() {
     if (!active) return;
     if (draft?.providerId!==active.provider.id) {
-      setDraft({providerId:active.provider.id,caseId:crypto.randomUUID(),parts:buildPacket(active,needs,plan),reviewed:[],section:0});
+      const suitable = records?.documented.includes("In person") ? nearby.filter((provider) => records.documented.every((label) => findTrait(label)?.test(provider))) : [];
+      const onlyNearby = suitable.length===1 && suitable[0].id===active.provider.id;
+      setDraft({providerId:active.provider.id,caseId:crypto.randomUUID(),parts:buildPacket(active,needs,plan,records,onlyNearby,outreachDone&&outreach ? outreachDocument(outreach) : undefined),reviewed:[],section:0});
     }
     go("packet");
   }
@@ -127,7 +143,10 @@ export default function Demo() {
         const reviewed = [...new Set([...draft.reviewed,...item.reviewed.filter((index) => item.documents[index]?.content===draft.parts[index]?.content)])];
         return {...item,documents:draft.parts,reviewed};
       });
-      return [createCase(draft.caseId,active.provider.name,plan,draft.parts,draft.reviewed,dateOnly(new Date())),...prior];
+      const run = outreachDone ? outreach : null;
+      const item = createCase(draft.caseId,active.provider.name,plan,draft.parts,draft.reviewed,run?.end ?? dateOnly(new Date()));
+      return [{...item,careRequested:run?.start ?? item.careRequested,location:needs.location,mandarin:needs.languages.includes("Mandarin")||Boolean(records?.familyContext),
+        outreachProviderIds:run?.contacts.map(({id}) => id)},...prior];
     });
     setCaseId(draft.caseId);
     go("updates");
@@ -141,23 +160,39 @@ export default function Demo() {
   return <div className="app-shell">
     <header className="topbar no-print"><div className="wide topbar-inner">
       <button className="brand" type="button" onClick={() => go("home")}><span className="brand-icon"><HeartHandshake size={15}/></span><span>Keep My Therapist</span></button>
-      {screen==="home" ? <button type="button" className="button primary benefit-start" onClick={findCare}>Get started</button>
+      {screen==="home" ? <nav className="benefit-toggle" aria-label="Demo views"><button type="button" onClick={() => go("insights")}>SCA Insights</button><button type="button" className="button primary benefit-start" onClick={findCare}>Get started</button></nav>
         : <nav className="benefit-toggle" aria-label="Demo views">
           {coverage && !["insurance","signin","benefits"].includes(screen) && <InsuranceAdded/>}
           <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => patientStep && (coverage || patientStep==="updates") ? go(patientStep) : findCare()}>Patient</button>
           <button type="button" aria-current={screen==="explore" ? "page" : undefined} onClick={findCare}>Explorer</button>
           <button type="button" aria-current={screen==="portal" ? "page" : undefined} onClick={() => go("portal")}>Workspace</button>
+          <button type="button" aria-current={screen==="insights" ? "page" : undefined} onClick={() => go("insights")}>SCA Insights</button>
         </nav>}
     </div></header>
     <main ref={main}>
       {screen==="home" && <Landing onPatient={findCare} onWorkspace={openWorkspace} onExplore={findCare}/>}
+      {screen==="insights" && <ScaInsights/>}
       {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, Leo</h1><p>Continue with the sample patient profile. No account needed.</p></div>
         <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
       {screen==="insurance" && <section className="onboarding"><button type="button" className="subtle" onClick={() => go(coverage ? "benefits" : "signin")}><ArrowLeft size={15}/> Back</button>
         <div className="page-heading"><span className="benefit-kicker">YOUR COVERAGE</span><h1 tabIndex={-1}>{coverage ? "Change your insurance card" : "Add your insurance card"}</h1><p>Add it once, then use it to check benefits and find therapists.</p></div>
         <CoverageCapture onDone={() => {setSignedIn(true);go("benefits");}}/></section>}
-      {screen==="benefits" && coverage && <BenefitsEligibility coverage={coverage} onChange={changeInsurance} onContinue={() => {setSignedIn(true);go("explore");}}/>}
-      {screen==="explore" && coverage && <NetworkExplorer onDescribe={() => go("describe")} onContinue={(value,ids,id) => {setNeeds(value);clearCase();setFilter("all");setExplorerMatchIds(ids.length ? new Set(ids) : null);setSelected(id ?? "");setMatchBack("explore");go("results");}}/>}
+      {screen==="benefits" && coverage && <BenefitsEligibility coverage={coverage} onChange={changeInsurance} onContinue={() => {setSignedIn(true);go("records");}}/>}
+      {screen==="records" && <RecordsStep onBack={() => go("benefits")} onContinue={(useRecords) => {setRecords(useRecords ? sampleRecords : null);go("explore");}}/>}
+      {(screen==="explore" || screen==="outreach") && coverage && <div hidden={screen==="outreach"}><NetworkExplorer records={records} initialPicked={records?.documented} contacted={outreachDone ? outreach?.contacts.length ?? 0 : 0}
+        canKeepTherapist={Boolean(records && providers.find(({id}) => id===records.therapistId)?.insurers.every((insurer) => insurer!==coverage.insurer))}
+        onDescribe={() => go("describe")} onContinue={(value,ids,area,id) => {setNeeds(value);setNearby(area);clearCase();setFilter("all");setExplorerMatchIds(ids.length ? new Set(ids) : null);setSelected(id ?? "");setMatchBack("explore");go("results");}}
+        onOutreach={(location,preferred,mandarin) => {
+          if (!outreach) setOutreach(runOutreach(outreachContacts(plan.insurer,location,preferred,[],records?.documented),dateOnly(new Date()),mandarin));
+          go("outreach");
+        }}/></div>}
+      {screen==="outreach" && outreach && <section className="onboarding">
+        <button type="button" className="subtle" onClick={() => go("explore")}>Back to therapist search</button>
+        <div className="page-heading"><span className="benefit-kicker">NETWORK OUTREACH</span><h1 tabIndex={-1}>Reach out for me</h1>
+          <p>We simulate contacting up to five in-network offices, starting with your closest matches. No calls or emails are actually sent.</p></div>
+        {outreach.contacts.length ? <OutreachProgress run={outreach} complete={outreachDone} onDone={() => {setOutreachDone(true);clearCase();go("explore");}}/> :
+          <p>No in-network offices are listed for this sample plan.</p>}
+      </section>}
       {walkthrough && <Walkthrough step={walkthrough} onBack={back}>
       {screen==="describe" && <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
         onApply={() => applyDescription(description)} onContinue={() => {applyDescription(description);go("review");}}
@@ -165,7 +200,8 @@ export default function Demo() {
       {screen==="review" && <ReviewSearch needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} error={error} onSubmit={search}/>}
       {screen==="results" && <MatchResults matches={shownMatches} active={active} needs={needs} plan={plan} filter={filter}
         onFilter={(value) => {setFilter(value);setSelected("");}} onSelect={select} onCase={openCase}/>}
-      {screen==="case" && active && <CaseExplanation match={active} gap={gap} needs={needs} plan={plan} checked={checked}
+      {screen==="case" && active && <CaseExplanation match={active} gap={gap} needs={needs} gapNeeds={documentedNeeds} plan={plan} records={records}
+        outreachSummary={outreachDone && outreach ? `${outreach.contacts.length} sample offices checked over 10 business days.` : undefined} checked={checked}
         onCheck={(task) => setChecked((prior) => prior.includes(task) ? prior.filter((item) => item!==task) : [...prior,task])} onDraft={openDraft}/>}
       {screen==="packet" && draft && <PacketReview packet={draft.parts} section={draft.section} reviewed={draft.reviewed} onSave={saveCase}
         onSection={(section) => setDraft((prior) => prior ? {...prior,section} : prior)}

@@ -1,9 +1,13 @@
 import { stateRule } from "./law";
 import { insurers, type Plan } from "./model";
+import { addBusinessDays } from "./business-days";
+import { insurerOutreachTitle, outreachContacts, outreachDocument, runOutreach, type OutreachRun } from "./outreach";
+
+export { addBusinessDays, dateOnly } from "./business-days";
 
 export const statuses = {draft:"Draft", sent:"Sent to insurer", review:"Under review", followup:"Follow-up needed", approved:"Approved", denied:"Denied", appeal:"Appeal"} as const;
 export type Status = keyof typeof statuses;
-export type MessageKind = "request" | "followup" | "escalation" | "appeal";
+export type MessageKind = "request" | "followup" | "resubmit" | "escalation" | "appeal";
 export type Composer = {kind:MessageKind; to:string; subject:string; body:string; attachments:number[]};
 type Part = {title:string; content:string};
 export type CaseMessage = {to:string; subject:string; body:string; attachments:Part[]; at:string; from:"patient"|"insurer"; kind?:MessageKind};
@@ -11,7 +15,9 @@ export type Call = {date:string; contact:string; outcome:string};
 export type PatientCase = {
   id:string; therapist:string; plan:Plan; documents:Part[]; reviewed:number[]; status:Status;
   opened:string; today:string; sentAt?:string; careRequested:string;
-  events:{status:Status; at:string}[]; messages:CaseMessage[]; calls:Call[];
+  events:{status:Status; at:string; detail?:string}[]; messages:CaseMessage[]; calls:Call[];
+  location?:string; mandarin?:boolean; outreachProviderIds?:string[];
+  shortlist?:{run:OutreachRun;logged:boolean;resubmittedAt?:string};
 };
 
 export function groupCases(cases:PatientCase[]) {
@@ -24,17 +30,6 @@ export function groupCases(cases:PatientCase[]) {
   return groups.map(({title,statuses}) => ({title,items:cases.filter((item) => statuses.includes(item.status))}));
 }
 
-export function dateOnly(date:Date) {
-  return date.toISOString().slice(0,10);
-}
-export function addBusinessDays(start:string,days:number) {
-  const date = new Date(`${start}T12:00:00Z`);
-  for (let remaining=days;remaining>0;) {
-    date.setUTCDate(date.getUTCDate()+1);
-    if (date.getUTCDay()!==0 && date.getUTCDay()!==6) remaining--;
-  }
-  return dateOnly(date);
-}
 export function caseDate(day:string) {
   return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(`${day}T12:00:00Z`));
 }
@@ -67,6 +62,11 @@ export function responseDeadline(item:PatientCase,day:string) {
   const responded = item.messages.some((message) => message.from==="insurer");
   return {date,projected:!item.sentAt,remaining,responded};
 }
+export function resubmissionReminder(item:PatientCase) {
+  const at = item.shortlist?.resubmittedAt;
+  if (!at || !["sent","review","followup"].includes(item.status) || item.messages.some((message) => message.from==="insurer" && message.at>at)) return null;
+  return addBusinessDays(at,3);
+}
 export function compose(item:PatientCase,kind:MessageKind):Composer {
   const insurer = caseInsurer(item);
   const reference = `SCA-${item.id.slice(0,8).toUpperCase()}`;
@@ -77,26 +77,48 @@ export function compose(item:PatientCase,kind:MessageKind):Composer {
   const copy = {
     request:[`Network access request | ${reference}`,request?.content ?? "Please review my request for an individual network exception."],
     followup:[`Follow-up on my network access request | ${reference}`,`Hello, I’m following up on my request${item.sentAt ? ` sent on ${caseDate(item.sentAt)}` : ""}. Please share the status, any outstanding information, and whether you found a participating provider who can meet my care needs.`],
+    resubmit:[`Updated network access request with outreach log | ${reference}`,"Hello, I’m following up with the results of contacting the in-network offices you recommended. The attached shortlist log lists the attempts and outcomes. No suitable opening was confirmed in the sample. Please review my original request and confirm the next step."],
     escalation:[`Help with a network access complaint | ${reference}`,`Hello, I’m requesting help understanding the next step for an unresolved network access request with ${insurer}. Please confirm the correct complaint process and documentation needed. I can provide the correspondence and my contact attempts.`],
     appeal:[`Request to review a denial | ${reference}`,"Hello, I’m asking you to reconsider the denial of my network exception request. Please confirm the filing deadline and required documents. [Add the stated reason for denial, verified contact attempts, and a clinician’s explanation.]"],
   }[kind];
   return {kind,to,subject:copy[0],body:`${copy[1]}${calls}`,attachments:kind==="followup" ? [] : attachmentIndices};
 }
-function transition(item:PatientCase,status:Status,day:string):PatientCase {
-  return {...item,status,today:day,events:[...item.events,{status,at:day}]};
+function transition(item:PatientCase,status:Status,day:string,detail?:string):PatientCase {
+  return {...item,status,today:day,events:[...item.events,{status,at:day,detail}]};
 }
 export function sendMessage(item:PatientCase,message:Composer,day:string):PatientCase {
   if (!message.subject.trim() || !message.body.trim() || !message.to.trim()) return item;
+  const shortlistLog = item.documents.findIndex(({title}) => title===insurerOutreachTitle);
   const allowed = message.kind==="request" ? item.status==="draft" : message.kind==="appeal" ? item.status==="denied" :
+    message.kind==="resubmit" ? item.status==="followup" && item.shortlist?.logged && !item.shortlist.resubmittedAt && shortlistLog>=0 && message.attachments.includes(shortlistLog) :
     ["sent","review","followup"].includes(item.status) || (message.kind==="escalation" && item.status==="denied");
   if (!allowed) return item;
   if (message.kind==="escalation" && !clocks(item)) return item;
   const next = message.kind==="request" ? {...transition(item,"sent",day),sentAt:day}
     : message.kind==="appeal" ? transition(item,"appeal",day)
+    : message.kind==="resubmit" && item.shortlist ? {...transition(item,"review",day,"Resubmitted with shortlist outreach log"),shortlist:{...item.shortlist,resubmittedAt:day}}
     : message.kind==="followup" && item.status==="followup" ? transition(item,"review",day)
     : {...item,today:day};
   const {attachments,...content} = message;
   return {...next,messages:[...next.messages,{...content,at:day,from:"patient",attachments:[...new Set(attachments)].flatMap((index) => item.documents[index] ? [item.documents[index]] : [])}]};
+}
+export function requestShortlist(item:PatientCase,day:string):PatientCase {
+  if (!["sent","review"].includes(item.status) || item.shortlist) return item;
+  const contacts = outreachContacts(item.plan.insurer,item.location ?? "",[],item.outreachProviderIds ?? []);
+  if (!contacts.length) return item;
+  const at = addBusinessDays(day,1);
+  const run = runOutreach(contacts,at,item.mandarin);
+  const names = contacts.map(({name,credential,neighborhood}) => `• ${name}, ${credential} (${neighborhood})`).join("\n");
+  return {...transition(item,"followup",at,"Insurer shared an in-network shortlist"),shortlist:{run,logged:false},
+    messages:[...item.messages,{from:"insurer",to:"You",subject:"Please try these in-network therapists first",
+      body:`Before we reconsider your request, please check these offices for a suitable opening and tell us what happened.\n\n${names}`,at,attachments:[]}]};
+}
+export function attachShortlist(item:PatientCase):PatientCase {
+  const shortlist = item.shortlist;
+  if (item.status!=="followup" || !shortlist || shortlist.logged) return item;
+  const at = shortlist.run.end>item.today ? shortlist.run.end : item.today;
+  return {...transition(item,"followup",at,"Completed simulated shortlist outreach"),shortlist:{...shortlist,logged:true},
+    documents:[...item.documents,{title:insurerOutreachTitle,content:outreachDocument(shortlist.run)}]};
 }
 export type Simulation = "reply" | "advance" | "approve" | "deny";
 export function simulate(item:PatientCase,action:Simulation,day:string):PatientCase {
@@ -117,7 +139,11 @@ export function nextAction(item:PatientCase,day:string):{title:string; detail:st
   if (item.status==="denied") return {title:"Decide whether to appeal",detail:"Read the decision and check appeal instructions before sharing supporting evidence.",action:"appeal"};
   if (item.status==="approved") return {title:"Confirm the approval details",detail:"Check the authorized dates, session count and cost-sharing before booking."};
   if (item.status==="appeal") return {title:"Watch for an appeal decision",detail:"Keep a copy of your appeal and confirm the response window with your plan."};
+  if (item.status==="followup" && item.shortlist && !item.shortlist.resubmittedAt) return item.shortlist.logged
+    ? {title:"Send the updated request",detail:"Review your message and send the simulated shortlist log with the request.",action:"resubmit"}
+    : {title:"Check the insurer’s suggested offices",detail:"Run the simulated outreach and attach the results before resubmitting."};
   if (item.status==="followup") return {title:"Send the missing details",detail:"Add your call notes or ask the therapist for a clinical note.",action:"followup"};
+  if (resubmissionReminder(item)) return {title:"Watch for the insurer’s next update",detail:"Your updated request and outreach log are in the case history.",action:"followup"};
   if (reminders?.response && day>=reminders.response) return {title:"Check in with your insurer",detail:"The sample three-business-day access complaint window has reached its reminder date.",action:"followup"};
   return {title:"Watch for an update",detail:"You can follow up with the insurer while you wait.",action:"followup"};
 }

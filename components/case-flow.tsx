@@ -1,25 +1,33 @@
 import { useState } from "react";
 import { ArrowRight, Check, ChevronDown, ClipboardList, Copy, ExternalLink, HeartHandshake, Printer, ShieldCheck } from "lucide-react";
-import { assessCase, type buildPacket } from "../lib/case";
+import { assessCase, caseCriteria, type buildPacket } from "../lib/case";
 import { gapSteps, planPathway } from "../lib/case-summary";
 import { federal, stateRule } from "../lib/law";
 import type { Gap, Match } from "../lib/match";
 import type { Needs, Plan } from "../lib/model";
+import type { MedicalRecords } from "../lib/records";
 
 const evidenceTasks = ["Log in-network calls","Ask for a therapist’s note","Document travel time"] as const;
 type Packet = ReturnType<typeof buildPacket>;
 type EvidenceMark = typeof evidenceTasks[number];
 
-export function CaseExplanation({match,gap,needs,plan,onDraft,checked,onCheck}: {
-  match:Match; gap:Gap; needs:Needs; plan:Plan; onDraft:()=>void; checked:EvidenceMark[]; onCheck:(task:EvidenceMark)=>void;
+export function CaseExplanation({match,gap,needs,gapNeeds,plan,records,outreachSummary,onDraft,checked,onCheck}: {
+  match:Match; gap:Gap; needs:Needs; gapNeeds:Needs; plan:Plan; records?:MedicalRecords|null; outreachSummary?:string; onDraft:()=>void; checked:EvidenceMark[]; onCheck:(task:EvidenceMark)=>void;
 }) {
-  const experience = assessCase(gap,match,needs,plan);
+  const experience = assessCase(gap,match,needs,plan,records);
+  const criteria = caseCriteria(needs,records);
   const pathway = planPathway(plan);
-  const facts = gapSteps(gap,needs);
+  const facts = gapSteps(gap,gapNeeds).slice(0,records ? 4 : undefined);
   const coverage = stateRule(plan.state);
   return <section className="narrow">
     <div className="page-heading"><h2>Here’s how we build your case</h2>
       <p>We show why your plan’s network may fall short and what you’re asking it to cover.</p></div>
+    {(criteria.length>0 || records) && <section className="coverage-capture case-records">
+      <strong>{records ? "Lead with what your records show" : "What you’re looking for"}</strong>
+      {records && <p>{records.summary} Current therapist: <b>{records.therapistName}</b>.</p>}
+      <div className="criteria-tags">{criteria.map(({label,source}) => <span key={label}>{label}<small data-backed={source==="Backed by your records"}>{source}</small></span>)}</div>
+      <p className="fine-print">Preferences can guide search. They are weaker evidence unless a clinician explains why they are needed.</p>
+    </section>}
     <ol className="case-path">
       <li>
         <span className="stage-icon"><ClipboardList size={20}/></span>
@@ -30,6 +38,7 @@ export function CaseExplanation({match,gap,needs,plan,onDraft,checked,onCheck}: 
               {facts.map(({label,count}) => <li key={label}><span>{label}</span><strong>{count}</strong><div className="funnel-track" aria-hidden="true"><i style={{width:`${gap.listed.length ? count/gap.listed.length*100 : 0}%`}}/></div></li>)}
             </ol>
             <p className="fine-print">Sample data isn’t evidence for your insurer. Verify availability, location and actual travel time.</p>
+            {outreachSummary && <p><strong>{outreachSummary}</strong> The simulated log will be included in your draft.</p>}
           </div>
         </details>
       </li>

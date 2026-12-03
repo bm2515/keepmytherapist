@@ -15,14 +15,14 @@ Open http://localhost:3000. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` before buildin
 
 ## Live walkthrough
 
-1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. Review therapy benefits before opening the explorer. Try Leo’s attributes to show how the map and network counts change, or choose **Describe in your own words** and **Find OCD care** for a ready-made example.
-2. Compare an out-of-network match with the in-network listings. Hover over a map price to see the estimated fee, availability and specialties.
+1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. Review therapy benefits, then choose **Use sample records** and review the simulated extraction. No document is read or saved.
+2. Choose **Try Leo** to see how the filters change the sample network counts. Select **Reach out for me**, fast-forward the simulated outreach, and add the log. Choose **Compare my current therapist** to review Leo’s out-of-network option.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
 4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save and track request**.
-5. Review the simulated message and attachments, then follow replies in the conversation. Choose **Ask a question** for a short summary, or switch to **Workspace** for status groups, document review, the call log, and demo controls for reminders and decisions. Nothing is sent.
+5. Review and simulate sending the request. Choose **Simulate insurer shortlist**, contact the suggested offices, attach the log, and simulate resubmitting the updated request. The original complaint clock stays in place and the demo shows a separate follow-up date. Finish on **SCA Insights** to show sample outcomes by insurer and care need. No calls, emails, or insurer requests are actually sent.
 6. Use **Find anxiety support** for the in-network path. To try a self-funded sample, go to **Insurance settings** in the workspace, change the card, and enter `UHC123456`. The New York deadline then asks you to verify rather than assuming it applies.
 
-For the seven-minute presentation, reserve the middle three minutes for this walkthrough. Before it, show results against your pre-set experiment thresholds; after it, name what you learned and what you would test next. The fixture results are not market validation.
+For the seven-minute presentation, use 3:30 for slides and 3:30 for the walkthrough. Report results against the pre-set experiment thresholds. The fixture results are not market validation.
 
 ## What is real
 

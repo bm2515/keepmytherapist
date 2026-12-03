@@ -3,10 +3,12 @@ import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronDown, FileText, Inb
 import { demoBenefits, estimateCosts } from "../lib/cost";
 import type { Match } from "../lib/match";
 import type { Plan } from "../lib/model";
-import { caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, groupCases, nextAction, responseDeadline, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
+import { attachShortlist, caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, groupCases, nextAction, requestShortlist, responseDeadline, resubmissionReminder, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
 import { money } from "./match-results";
+import { OutreachProgress } from "./outreach";
+import { insurerOutreachTitle } from "../lib/outreach";
 
-const messageLabels:Record<MessageKind,string> = {request:"Review message",followup:"Write a follow-up",escalation:"Draft a DFS complaint",appeal:"Prepare an appeal"};
+const messageLabels:Record<MessageKind,string> = {request:"Review message",followup:"Write a follow-up",resubmit:"Review updated request",escalation:"Draft a DFS complaint",appeal:"Prepare an appeal"};
 
 function notice() {
   return <p className="portal-notice"><ShieldCheck size={16}/> Simulation only. Nothing is sent to an insurer or agency. Use sample information.</p>;
@@ -16,9 +18,11 @@ function ResponseDeadline({item,compact=false}:{item:PatientCase;compact?:boolea
   const deadline = responseDeadline(item,clockDate(item,dateOnly(new Date())));
   const title = !deadline ? "Verify your response deadline" : deadline.projected ? "Estimated response date if sent today" : "Access complaint response deadline";
   const summary = deadline ? `${caseDate(deadline.date)} · ${deadline.responded ? "Reply received" : deadline.remaining===0 ? "Reminder reached" : `${deadline.remaining} business ${deadline.remaining===1 ? "day" : "days"} ${deadline.projected ? "from sending" : "left"}`}` : "Ask your plan which response window applies.";
+  const reminder = resubmissionReminder(item);
   return <span className={compact ? "case-deadline compact" : "case-deadline"}>
     {!compact && <CalendarClock size={18}/>} <span><strong>{title}</strong><small>{summary}</small>
-      {!compact && deadline && <small>New York sample access complaint timeline, not an SCA decision deadline. It starts when the plan receives the complaint. Weekends are excluded; verify holidays and actual receipt.</small>}</span>
+      {!compact && deadline && <small>New York sample access complaint timeline, not an SCA decision deadline. It starts when the plan receives the complaint. Weekends are excluded; verify holidays and actual receipt.</small>}
+      {reminder && <small><b>Demo follow-up after resubmission:</b> {caseDate(reminder)}. The original complaint clock does not restart.</small>}</span>
   </span>;
 }
 
@@ -50,7 +54,7 @@ function CaseTimeline({item}: {item:PatientCase}) {
       return <li key={stage} aria-current={stage===item.status ? "step" : undefined} data-complete={complete}><span>{complete ? <Check size={12}/> : <i/>}</span>{label}</li>;
     })}</ol>
     <details className="disclosure"><summary>Activity history <ChevronDown size={16} className="disclosure-icon"/></summary><div className="disclosure-body">
-      <ul className="portal-history">{item.events.map((event,index) => <li key={index}><strong>{statuses[event.status]}</strong><span>{caseDate(event.at)}</span></li>)}</ul>
+      <ul className="portal-history">{item.events.map((event,index) => <li key={index}><strong>{event.detail ?? statuses[event.status]}</strong><span>{caseDate(event.at)}</span></li>)}</ul>
     </div></details>
   </div>;
 }
@@ -114,11 +118,22 @@ function MessageComposer({item,initial,onBack,onSend,embedded=false}: {item:Pati
       <textarea id="compose-body" className="packet-text" value={message.body} maxLength={20000} required onChange={(event) => setMessage({...message,body:event.target.value})}/>
       <details className="disclosure composer-files"><summary><FileText size={16}/> Attachments <span className="summary-meta">{message.attachments.length} selected</span><ChevronDown size={16} className="disclosure-icon"/></summary>
         <div className="disclosure-body">{item.documents.map((part,index) => <label className="check-row" key={part.title}>
-          <input type="checkbox" checked={message.attachments.includes(index)} onChange={(event) => setMessage({...message,attachments:event.target.checked ? [...message.attachments,index] : message.attachments.filter((entry) => entry!==index)})}/>
+          <input type="checkbox" disabled={initial.kind==="resubmit" && part.title===insurerOutreachTitle} checked={message.attachments.includes(index)} onChange={(event) => setMessage({...message,attachments:event.target.checked ? [...message.attachments,index] : message.attachments.filter((entry) => entry!==index)})}/>
           {part.title}<small className="muted">{item.reviewed.includes(index) ? "Reviewed" : "Not reviewed"}</small></label>)}</div>
       </details>
       <div className="screen-actions"><button type="submit" className="button primary" disabled={!message.subject.trim() || !message.body.trim()}>Simulate send <Send size={16}/></button></div>
     </form>
+  </section>;
+}
+
+function ShortlistOutreach({item,onUpdate}:{item:PatientCase;onUpdate:(item:PatientCase)=>void}) {
+  const [started,setStarted] = useState(false);
+  const shortlist = item.shortlist;
+  if (!shortlist || shortlist.resubmittedAt || item.status!=="followup") return null;
+  return <section className="coverage-capture shortlist-outreach">
+    <div><strong>Insurer’s in-network shortlist</strong><p className="fine-print">{shortlist.run.contacts.length} suggested offices. No actual calls or emails are placed.</p></div>
+    {started || shortlist.logged ? <OutreachProgress run={shortlist.run} complete={shortlist.logged} onDone={() => onUpdate(attachShortlist(item))}/> :
+      <button type="button" className="button secondary" onClick={() => setStarted(true)}>Contact the insurer’s shortlist <ArrowRight size={16}/></button>}
   </section>;
 }
 
@@ -145,13 +160,15 @@ export function PatientUpdates({item,cases,onUpdate,onOpen,onWorkspace,onQuestio
       {!item.messages.length && <div className="chat-bubble">Your request is ready to review. Check the letter and attachments before you send.</div>}
       {item.messages.map((entry,index) => <details className={`chat-bubble ${entry.from==="patient" ? "bubble-sent" : ""}`} key={index} open={entry.from==="insurer" && index===item.messages.length-1}>
         <summary><small>{entry.from==="patient" ? "You" : "Insurer · simulated"} · {caseDate(entry.at)}</small><strong>{entry.subject}</strong></summary>
-        <p>{entry.body}</p>
+        <p className="thread-message-body">{entry.body}</p>
       </details>)}
     </div>
     <p className="thread-next"><strong>{action.title}</strong><span>{action.detail}</span></p>
+    <ShortlistOutreach key={item.id} item={item} onUpdate={onUpdate}/>
     {action.action && <button className="button primary thread-send" type="button" onClick={() => action.action && setMessage(compose(item,action.action))}>{messageLabels[action.action]} <ArrowRight size={15}/></button>}
     <div className="thread-tools">
       {canReply && <button type="button" className="subtle" onClick={() => onUpdate(simulate(item,"reply",day))}><Play size={14}/> Simulate insurer reply</button>}
+      {canReply && !item.shortlist && <button type="button" className="subtle" onClick={() => onUpdate(requestShortlist(item,day))}><Play size={14}/> Simulate insurer shortlist</button>}
       <button type="button" className="subtle" onClick={onWorkspace}><FileText size={14}/> Open case workspace</button>
       <button type="button" className="subtle" onClick={onQuestions}><MessageCircle size={14}/> Ask a question</button>
     </div>
@@ -208,6 +225,7 @@ export function CaseWorkspace({item,onUpdate,onBack}: {item:PatientCase;onUpdate
       <div><span className="portal-kicker">NEXT STEP</span><h2>{action.title}</h2><p>{action.detail}</p></div>
       {action.action && <button className="button primary" type="button" onClick={() => write(action.action!)}>{messageLabels[action.action]}<ArrowRight size={16}/></button>}
     </div>
+    <ShortlistOutreach key={item.id} item={item} onUpdate={onUpdate}/>
     <div className="workspace-case-grid"><CaseTimeline item={item}/><section aria-label="Case record">
     <div className="portal-tabs" aria-label="Case sections">{([["messages","Messages",item.messages.length],["documents","Documents",item.documents.length],["calls","Call log",item.calls.length]] as const).map(([key,label,count]) =>
       <button type="button" key={key} aria-pressed={key===tab} onClick={() => setTab(key)}>{label}<span>{count}</span></button>)}</div>
@@ -224,6 +242,7 @@ export function CaseWorkspace({item,onUpdate,onBack}: {item:PatientCase;onUpdate
         <div className="copy-options">
           <button type="button" className="button secondary" onClick={() => onUpdate(simulate(item,"advance",day))}>Advance 3 business days</button>
           {(item.status==="sent" || item.status==="review") && <button type="button" className="button secondary" onClick={() => {onUpdate(simulate(item,"reply",day));setTab("messages");}}>Simulate insurer reply</button>}
+          {(item.status==="sent" || item.status==="review") && !item.shortlist && <button type="button" className="button secondary" onClick={() => {onUpdate(requestShortlist(item,day));setTab("messages");}}>Simulate insurer shortlist</button>}
           <button type="button" className="button secondary" onClick={() => {onUpdate(simulate(item,"approve",day));setTab("messages");}}>Simulate approval</button>
           <button type="button" className="button secondary" onClick={() => {onUpdate(simulate(item,"deny",day));setTab("messages");}}>Simulate denial</button>
         </div>

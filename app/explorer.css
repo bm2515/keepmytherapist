@@ -132,3 +132,54 @@
 .map-review { display:flex; align-items:center; gap:4px; }
 .map-card .subtle { justify-self:start; min-height:26px; }
 @media (prefers-reduced-motion:reduce) { .insurance-card { animation:none; } }
+.record-facts { display:grid; grid-template-columns:auto 1fr; gap:7px 14px; margin:4px 0; font-size:13px; }
+.record-facts dt { font-weight:700; }
+.record-facts dd { margin:0; color:var(--muted); }
+.records-skip { margin-top:12px; }
+.case-records { margin-bottom:18px; box-shadow:none; }
+.criteria-tags { display:flex; gap:6px; flex-wrap:wrap; }
+.criteria-tags > span { display:inline-flex; align-items:center; gap:5px; border-radius:99px; padding:4px 8px; border:1px solid var(--line); font-size:12px; }
+.criteria-tags small,.filter-source { color:var(--muted); font-size:10px; }
+.criteria-tags small[data-backed="true"],.filter-source[data-backed="true"] { color:#206b56; font-weight:700; }
+.filter-pills button .filter-source { padding-left:5px; border-left:1px solid var(--line); }
+.filter-recommended .filter-source { line-height:1; }
+.explorer-records { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; margin-bottom:12px; border:1px solid var(--line); border-radius:10px; background:#faf8ff; }
+.explorer-records .subtle { flex-shrink:0; }
+.outreach-progress { display:grid; gap:12px; margin:12px 0; }
+.outreach-progress-head { display:flex; justify-content:space-between; gap:8px; }
+.outreach-progress-head span,.outreach-attempt p { color:var(--muted); font-size:13px; }
+.outreach-progress progress { width:100%; accent-color:var(--violet); }
+.outreach-log { display:grid; gap:7px; }
+.outreach-log .disclosure > summary small { display:block; color:var(--muted); font-size:12px; }
+.outreach-attempt { display:flex; gap:8px; padding:7px 0; font-size:13px; }
+.outreach-attempt details p { white-space:pre-line; }
+.outreach-attempt details summary { cursor:pointer; color:var(--violet-ink); }
+.shortlist-outreach { margin:12px 0; box-shadow:none; }
+.shortlist-outreach > .button { justify-self:start; }
+.thread-message-body { white-space:pre-line; }
+.sca-insights { width:min(1120px,calc(100% - 64px)); margin:auto; padding:36px 0; }
+.sca-insights .page-heading { margin-bottom:20px; }
+.sca-insights .benefit-kicker { display:inline-flex; align-items:center; gap:5px; }
+.insights-sample { display:inline-block; border-radius:99px; margin-top:8px; padding:3px 9px; color:var(--violet-ink); background:var(--lavender); font-size:11px; font-weight:700; }
+.insights-metrics,.insights-breakdowns { display:grid; gap:12px; margin-bottom:13px; }
+.insights-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.insights-breakdowns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.insights-card { border:1px solid var(--line); padding:15px 18px; border-radius:14px; background:#fff; }
+.insights-card h2 { font-size:19px; margin:0 0 8px; }
+.insights-metrics .insights-card { display:grid; gap:3px; background:#faf8ff; }
+.insights-metrics .insights-card svg { color:var(--violet-ink); }
+.insights-metrics .insights-card strong { font-size:31px; line-height:1.14; letter-spacing:-.035em; }
+.insights-metrics .insights-card span,.insights-bars small { font-size:12px; color:var(--muted); }
+.insights-bars { display:grid; gap:7px; list-style:none; padding:0; }
+.insights-bars li { display:grid; grid-template-columns:minmax(105px,1.1fr) minmax(70px,1fr) 38px; align-items:center; gap:8px; font-size:13px; }
+.insights-bars li > div:first-child { display:grid; }
+.insights-bars li > strong { text-align:right; }
+.insights-meter { border-radius:99px; height:7px; background:var(--lavender); overflow:hidden; }
+.insights-meter span { display:block; height:100%; border-radius:inherit; background:var(--violet); }
+.insights-note { margin:2px 0 12px; }
+.insights-recent table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+.insights-recent th,.insights-recent td { padding:7px 7px 7px 0; border-bottom:1px solid var(--line); }
+.insights-recent thead { color:var(--muted); }
+.insights-status { border-radius:99px; padding:2px 7px; background:var(--lavender); color:var(--violet-ink); font-size:11px; font-weight:700; }
+.insights-status[data-status="Approved"] { background:#e9f7f1; color:#206b56; }
+.insights-status[data-status="Denied"] { background:#fcecf1; color:#95334f; }
