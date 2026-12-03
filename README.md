@@ -15,7 +15,7 @@ Open http://localhost:3000. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` before buildin
 
 ## Live walkthrough
 
-1. Choose **I’m a patient**, continue as Bilal, and type the ID printed on the fictional **Aetna Open Choice PPO** card or select that sample. Review therapy benefits before opening the explorer. Try Leo’s attributes to show how the map and network counts change, or choose **Describe in your own words** and **Find OCD care** for a ready-made example.
+1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. Review therapy benefits before opening the explorer. Try Leo’s attributes to show how the map and network counts change, or choose **Describe in your own words** and **Find OCD care** for a ready-made example.
 2. Compare an out-of-network match with the in-network listings. Hover over a map price to see the estimated fee, availability and specialties.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
 4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save and track request**.

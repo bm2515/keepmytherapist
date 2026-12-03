@@ -3,10 +3,7 @@ import { insurers, type Funding, type Insurer, type Plan, type PlanType } from "
 import { demoBenefits } from "./cost";
 import { stateRule } from "./law";
 
-export type Coverage = { memberId: string; insurer: Insurer; type: PlanType; funding: Funding; state: string; group: string; deductible: number; coinsurance: number; planName?:string; pcpCopay?:number };
-
-export const samplePatient = {name:"Bilal Munawar",firstName:"Bilal"};
-export const aetnaSample = {memberId:"W2840 19376",group:"DEMO41025",planName:"Open Choice PPO",pcpCopay:25,note:"Aetna Open Choice PPO"};
+export type Coverage = { memberId: string; insurer: Insurer; type: PlanType; funding: Funding; state: string; group: string; deductible: number; coinsurance: number };
 
 const key = "kmt-coverage";
 const prefixes: [RegExp, Insurer, PlanType, Funding][] = [
@@ -15,7 +12,7 @@ const prefixes: [RegExp, Insurer, PlanType, Funding][] = [
   [/^OXF/, "oxford", "HMO", "fully-insured"], [/^(EMB|GHI)/, "emblem", "EPO", "fully-insured"],
 ];
 export const sampleCards = [
-  aetnaSample,
+  { memberId: "W284019376", note: "Aetna PPO" },
   { memberId: "U77310482", note: "Cigna PPO" },
   { memberId: "XEMP551209", note: "Empire EPO" },
 ];
@@ -28,9 +25,7 @@ export function lookupMember(raw: string): Coverage | null {
   const keys = Object.keys(insurers) as Insurer[];
   const [, insurer, type, funding] = match ?? [null, keys[hash % keys.length], (["PPO","EPO","HMO"] as const)[hash % 3], "fully-insured" as Funding];
   const benefits = demoBenefits(type);
-  const sample = memberId === aetnaSample.memberId.replaceAll(" ","");
-  return { memberId: `•••• ${memberId.slice(-4)}`, insurer, type, funding, state: "NY", group: sample ? aetnaSample.group : `GRP-${(hash * 37) % 90000 + 10000}`, deductible: benefits.outOfNetworkCovered ? 1000 : 0, coinsurance: benefits.outOfNetworkCoinsurance*100,
-    ...(sample ? {planName:aetnaSample.planName,pcpCopay:aetnaSample.pcpCopay} : {}) };
+  return { memberId: `•••• ${memberId.slice(-4)}`, insurer, type, funding, state: "NY", group: `GRP-${(hash * 37) % 90000 + 10000}`, deductible: benefits.outOfNetworkCovered ? 1000 : 0, coinsurance: benefits.outOfNetworkCoinsurance*100 };
 }
 export const planOf = (coverage: Coverage): Plan => ({ insurer: coverage.insurer, type: coverage.type, funding: coverage.funding, state: coverage.state });
 

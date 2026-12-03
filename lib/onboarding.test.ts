@@ -1,6 +1,6 @@
 import {describe,expect,it} from "vitest";
-import {eligibilityOf,lookupMember} from "./coverage";
-import {explore} from "./explore";
+import {eligibilityOf,lookupMember,sampleCards} from "./coverage";
+import {defaultPrice,explore,leo,profileDetails} from "./explore";
 
 describe("insurance-first search", () => {
   it("derives sample plan eligibility and retains only the end of the member ID", () => {
@@ -11,16 +11,40 @@ describe("insurance-first search", () => {
     expect(eligibilityOf(lookupMember("UHC123456")!)).toMatchObject({accessDays:null});
     expect(lookupMember("123")).toBeNull();
   });
-  it("loads the personalized sample Aetna plan with or without spaces", () => {
-    const spaced = lookupMember("W2840 19376");
-    expect(spaced).toEqual(lookupMember("W284019376"));
-    expect(spaced).toMatchObject({insurer:"aetna",type:"PPO",planName:"Open Choice PPO",pcpCopay:25,state:"NY",funding:"fully-insured",group:"DEMO41025"});
-  });
   it("splits matching pins into both network groups without counting filtered-out providers", () => {
     const result = explore("Park Slope",5,"aetna",["In person","Spanish"]);
     expect(result.network).toBe(result.pins.filter(({state}) => state==="network").length);
     expect(result.outOfNetwork).toBe(result.pins.filter(({state}) => state==="out").length);
     expect(result.remaining).toHaveLength(result.network+result.outOfNetwork);
     expect(result.pins.some(({state}) => state==="off")).toBe(true);
+  });
+  it("keeps all three sample plans available and preserves Leo's network gap", () => {
+    expect(sampleCards.map(({memberId}) => lookupMember(memberId)?.type)).toEqual(["PPO","PPO","EPO"]);
+    const result = explore("Park Slope",5,"aetna",leo);
+    expect(result.steps.map(({network}) => network)).toEqual([16,4,1,1,0]);
+    expect(result.remaining).toHaveLength(0);
+  });
+  it("widens a radius search, switches to map bounds, and narrows by session fee", () => {
+    const local = explore("Park Slope",1,"aetna",[]);
+    const wide = explore("Park Slope",25,"aetna",[]);
+    expect(wide.remaining.length).toBeGreaterThan(local.remaining.length);
+    const provider = wide.remaining.at(-1)!;
+    const bounds = {south:provider.lat-.001,west:provider.lng-.001,north:provider.lat+.001,east:provider.lng+.001};
+    const visible = explore("Park Slope",1,"aetna",[],defaultPrice,bounds);
+    expect(visible.remaining).toContain(provider);
+    expect(visible.remaining.length).toBeLessThan(wide.remaining.length);
+    const affordable = explore("Park Slope",25,"aetna",[],{min:defaultPrice.min,max:defaultPrice.min});
+    expect(affordable.remaining.length).toBeGreaterThan(0);
+    expect(affordable.remaining.length).toBeLessThan(wide.remaining.length);
+    expect(affordable.remaining.every(({fee}) => fee===defaultPrice.min)).toBe(true);
+  });
+  it("shows stable sample profile details and only dates positive approval counts", () => {
+    const details = explore("Park Slope",25,"aetna",[]).remaining.map((provider) => {
+      const info = profileDetails(provider);
+      expect(profileDetails(provider)).toEqual(info);
+      expect(info.lastApproved===null).toBe(info.approvals===0);
+      return info;
+    });
+    expect(details.some(({lastApproved}) => /^[A-Z][a-z]{2} 20\d{2}$/.test(lastApproved ?? ""))).toBe(true);
   });
 });

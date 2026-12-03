@@ -14,7 +14,7 @@ import { interpret, mergePreferences } from "../lib/interpret";
 import { networkGap, rankProviders } from "../lib/match";
 import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
-import { planOf, samplePatient, useCoverage } from "../lib/coverage";
+import { planOf, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
 type Screen = "home" | PatientStep | "portal" | "explore" | "signin" | "insurance" | "benefits";
@@ -36,6 +36,7 @@ export default function Demo() {
   const plan = useMemo<Plan>(() => coverage ? planOf(coverage) : emptyPlan,[coverage]);
   const [filter,setFilter] = useState<Filter>("all");
   const [selected,setSelected] = useState("");
+  const [explorerMatchIds,setExplorerMatchIds] = useState<Set<string>|null>(null);
   const [checked,setChecked] = useState<Evidence>([]);
   const [draft,setDraft] = useState<Draft|null>(null);
   const [error,setError] = useState("");
@@ -54,9 +55,12 @@ export default function Demo() {
 
   const ranked = useMemo(() => plan.insurer && plan.type ? rankProviders(providers,needs,plan) : [],[needs,plan]);
   const matches = useMemo(() => ranked.filter((match) =>
-    filter==="all" || (filter==="network" ? match.inNetwork : !match.inNetwork)
-  ).slice(0,24),[filter,ranked]);
-  const active = matches.find((match) => match.provider.id===selected) ?? matches[0];
+    (!explorerMatchIds || explorerMatchIds.has(match.provider.id)) &&
+    (filter==="all" || (filter==="network" ? match.inNetwork : !match.inNetwork))
+  ).slice(0,24),[filter,ranked,explorerMatchIds]);
+  const directMatch = filter==="all" && selected ? ranked.find(({provider}) => provider.id===selected) : undefined;
+  const shownMatches = directMatch && !matches.includes(directMatch) ? [directMatch,...matches.slice(0,23)] : matches;
+  const active = shownMatches.find((match) => match.provider.id===selected) ?? shownMatches[0];
   const gap = useMemo(() => networkGap(ranked,needs,plan),[ranked,needs,plan]);
 
   function go(next:Screen) {
@@ -95,6 +99,7 @@ export default function Demo() {
     if (!plan.insurer || !plan.type) {setError("Add your insurance card or member ID to see your matches.");return;}
     setFilter("all");
     setSelected("");
+    setExplorerMatchIds(null);
     setMatchBack("review");
     go("results");
   }
@@ -146,19 +151,19 @@ export default function Demo() {
     </div></header>
     <main ref={main}>
       {screen==="home" && <Landing onPatient={findCare} onWorkspace={openWorkspace} onExplore={findCare}/>}
-      {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, {samplePatient.firstName}</h1><p>Continue with the sample patient profile. No account needed.</p></div>
-        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as {samplePatient.name} <ArrowRight size={16}/></button></section>}
+      {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, Leo</h1><p>Continue with the sample patient profile. No account needed.</p></div>
+        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
       {screen==="insurance" && <section className="onboarding"><button type="button" className="subtle" onClick={() => go(coverage ? "benefits" : "signin")}><ArrowLeft size={15}/> Back</button>
         <div className="page-heading"><span className="benefit-kicker">YOUR COVERAGE</span><h1 tabIndex={-1}>{coverage ? "Change your insurance card" : "Add your insurance card"}</h1><p>Add it once, then use it to check benefits and find therapists.</p></div>
         <CoverageCapture onDone={() => {setSignedIn(true);go("benefits");}}/></section>}
       {screen==="benefits" && coverage && <BenefitsEligibility coverage={coverage} onChange={changeInsurance} onContinue={() => {setSignedIn(true);go("explore");}}/>}
-      {screen==="explore" && coverage && <NetworkExplorer onDescribe={() => go("describe")} onContinue={(value) => {setNeeds(value);clearCase();setFilter("all");setSelected("");setMatchBack("explore");go("results");}}/>}
+      {screen==="explore" && coverage && <NetworkExplorer onDescribe={() => go("describe")} onContinue={(value,ids,id) => {setNeeds(value);clearCase();setFilter("all");setExplorerMatchIds(ids.length ? new Set(ids) : null);setSelected(id ?? "");setMatchBack("explore");go("results");}}/>}
       {walkthrough && <Walkthrough step={walkthrough} onBack={back}>
       {screen==="describe" && <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
         onApply={() => applyDescription(description)} onContinue={() => {applyDescription(description);go("review");}}
         onPreset={(text) => {applyDescription(text,true);go("review");}}/>}
       {screen==="review" && <ReviewSearch needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} error={error} onSubmit={search}/>}
-      {screen==="results" && <MatchResults matches={matches} active={active} needs={needs} plan={plan} filter={filter}
+      {screen==="results" && <MatchResults matches={shownMatches} active={active} needs={needs} plan={plan} filter={filter}
         onFilter={(value) => {setFilter(value);setSelected("");}} onSelect={select} onCase={openCase}/>}
       {screen==="case" && active && <CaseExplanation match={active} gap={gap} needs={needs} plan={plan} checked={checked}
         onCheck={(task) => setChecked((prior) => prior.includes(task) ? prior.filter((item) => item!==task) : [...prior,task])} onDraft={openDraft}/>}
