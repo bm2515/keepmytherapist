@@ -14,7 +14,7 @@ import { interpret, mergePreferences } from "../lib/interpret";
 import { networkGap, rankProviders } from "../lib/match";
 import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
-import { planOf, useCoverage } from "../lib/coverage";
+import { planOf, samplePatient, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
 type Screen = "home" | PatientStep | "portal" | "explore" | "signin" | "insurance" | "benefits";
@@ -146,8 +146,8 @@ export default function Demo() {
     </div></header>
     <main ref={main}>
       {screen==="home" && <Landing onPatient={findCare} onWorkspace={openWorkspace} onExplore={findCare}/>}
-      {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, Leo</h1><p>Continue with the sample patient profile. No account needed.</p></div>
-        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
+      {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, {samplePatient.firstName}</h1><p>Continue with the sample patient profile. No account needed.</p></div>
+        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as {samplePatient.name} <ArrowRight size={16}/></button></section>}
       {screen==="insurance" && <section className="onboarding"><button type="button" className="subtle" onClick={() => go(coverage ? "benefits" : "signin")}><ArrowLeft size={15}/> Back</button>
         <div className="page-heading"><span className="benefit-kicker">YOUR COVERAGE</span><h1 tabIndex={-1}>{coverage ? "Change your insurance card" : "Add your insurance card"}</h1><p>Add it once, then use it to check benefits and find therapists.</p></div>
         <CoverageCapture onDone={() => {setSignedIn(true);go("benefits");}}/></section>}

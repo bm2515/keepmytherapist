@@ -11,6 +11,11 @@ describe("insurance-first search", () => {
     expect(eligibilityOf(lookupMember("UHC123456")!)).toMatchObject({accessDays:null});
     expect(lookupMember("123")).toBeNull();
   });
+  it("loads the personalized sample Aetna plan with or without spaces", () => {
+    const spaced = lookupMember("W2840 19376");
+    expect(spaced).toEqual(lookupMember("W284019376"));
+    expect(spaced).toMatchObject({insurer:"aetna",type:"PPO",planName:"Open Choice PPO",pcpCopay:25,state:"NY",funding:"fully-insured",group:"DEMO41025"});
+  });
   it("splits matching pins into both network groups without counting filtered-out providers", () => {
     const result = explore("Park Slope",5,"aetna",["In person","Spanish"]);
     expect(result.network).toBe(result.pins.filter(({state}) => state==="network").length);

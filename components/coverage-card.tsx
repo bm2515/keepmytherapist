@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowRight, Camera, CheckCircle2, CreditCard, Pencil } from "lucide-react";
-import { eligibilityOf, lookupMember, sampleCards, saveCoverage, type Coverage } from "../lib/coverage";
+import { ArrowRight, Camera, CheckCircle2, CreditCard, Heart, Pencil } from "lucide-react";
+import { aetnaSample, eligibilityOf, lookupMember, sampleCards, samplePatient, saveCoverage, type Coverage } from "../lib/coverage";
 import { insurers } from "../lib/model";
 
 export function InsuranceCard({ coverage }: { coverage: Coverage }) {
   return <div className={`insurance-card card-${coverage.insurer}`}>
-    <div className="card-top"><strong>{insurers[coverage.insurer]}</strong><span>{coverage.type}</span></div>
+    <div className="card-top"><strong>{insurers[coverage.insurer]}</strong><span>{coverage.planName ?? coverage.type}</span></div>
     <div className="card-id"><small>Member ID</small>•••• {coverage.memberId.slice(-4)}</div>
     <div className="card-bottom"><span><small>Group</small>{coverage.group}</span><span><small>Plan</small>{coverage.funding === "self-funded" ? "Self-funded" : "Fully insured"} · {coverage.state}</span></div>
   </div>;
@@ -26,6 +26,7 @@ export function BenefitsEligibility({coverage,onContinue,onChange}: {coverage:Co
     ["In-network out-of-pocket max",dollars(outOfPocketMax)],
     ["Out-of-network coinsurance",benefits.outOfNetworkCovered ? `${benefits.outOfNetworkCoinsurance*100}% after deductible` : "Not applicable"],
     ["In-network therapy visit",benefits.inNetworkCopay===null ? `${benefits.inNetworkCoinsurance*100}% coinsurance` : `${dollars(benefits.inNetworkCopay)} copay`],
+    ...(coverage.pcpCopay===undefined ? [] : [["Primary care office visit",`${dollars(coverage.pcpCopay)} copay`]]),
     ["Prior authorization for outpatient therapy",priorAuthorization ? "Required" : "Not required"],
     ["Telehealth",telehealth ? "Covered for eligible visits" : "Not covered"],
     ["Initial outpatient appointment standard",accessDays ? `${accessDays} business days for eligible New York plans` : "Verify with your plan"],
@@ -52,6 +53,12 @@ export function CoverageCapture({ onDone }: { onDone?: () => void }) {
   }
   return <div className="coverage-capture">
     <div className="capture-head"><CreditCard size={18}/><div><strong>Add your insurance once</strong><span>Your sample coverage is saved in this browser.</span></div></div>
+    <div className="demo-aetna" aria-label="Fictional Aetna insurance card">
+      <div className="demo-aetna-top"><strong className="demo-aetna-mark"><Heart size={23} fill="currentColor" aria-hidden="true"/> aetna</strong><span><small>Name</small>{samplePatient.name}</span></div>
+      <div className="demo-aetna-id"><small>Member ID</small>{aetnaSample.memberId}</div>
+      <div className="demo-aetna-details"><span><small>Plan name</small>{aetnaSample.planName}</span><span><small>Group number</small>{aetnaSample.group}</span><span><small>PCP office visit copay</small>${aetnaSample.pcpCopay.toFixed(2)}</span></div>
+      <span className="demo-aetna-label">Sample card · Not valid for care</span>
+    </div>
     <button type="button" className="scan-card" onClick={() => file.current?.click()}>
       <Camera size={20}/><span>Upload a sample card</span>
     </button>
