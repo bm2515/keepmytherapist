@@ -46,5 +46,6 @@ export function explore(center: string, radius: number, insurer: Insurer | "", p
   }
   const ids = new Set(remaining.map((provider) => provider.id));
   const pins = nearby.map((provider) => ({ provider, state: !ids.has(provider.id) ? "off" as const : inNetwork(provider) ? "network" as const : "out" as const }));
-  return { place, nearby, remaining, steps, pins, network: remaining.filter(inNetwork).length };
+  const network = remaining.filter(inNetwork).length;
+  return { place, nearby, remaining, steps, pins, network, outOfNetwork: remaining.length-network };
 }

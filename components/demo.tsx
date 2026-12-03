@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, FolderOpen, HeartHandshake, Search } from "lucide-react";
-import { Invitation, Landing, Walkthrough, type PatientStep } from "./benefitflow";
+import { ArrowLeft, ArrowRight, CreditCard, FolderOpen, HeartHandshake, Search, UserRound } from "lucide-react";
+import { Landing, Walkthrough, type PatientStep } from "./benefitflow";
+import { BenefitsEligibility, CoverageCapture, InsuranceAdded } from "./coverage-card";
 import { CaseExplanation, PacketReview } from "./case-flow";
 import { MatchResults } from "./match-results";
 import { NetworkExplorer } from "./network-explorer";
@@ -16,23 +17,23 @@ import { createCase, dateOnly } from "../lib/portal";
 import { planOf, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
-type Screen = "home" | PatientStep | "portal" | "explore";
+type Screen = "home" | PatientStep | "portal" | "explore" | "signin" | "insurance" | "benefits";
 type Filter = "all" | "network" | "oon";
 type Draft = { providerId: string; caseId:string; parts: ReturnType<typeof buildPacket>; section: number; reviewed: number[] };
 type Evidence = Parameters<typeof CaseExplanation>[0]["checked"];
 
-const backLinks:Record<PatientStep,Screen> = {describe:"home",review:"describe",results:"review",case:"results",packet:"case",updates:"packet",questions:"updates"};
+const backLinks:Record<PatientStep,Screen> = {describe:"explore",review:"describe",results:"explore",case:"results",packet:"case",updates:"packet",questions:"updates"};
 
 export default function Demo() {
   const [screen,setScreen] = useState<Screen>("home");
-  const [patientStep,setPatientStep] = useState<PatientStep>("describe");
-  const [invited,setInvited] = useState(false);
+  const [patientStep,setPatientStep] = useState<PatientStep|null>(null);
+  const [signedIn,setSignedIn] = useState(false);
+  const [matchBack,setMatchBack] = useState<"review"|"explore">("explore");
   const [description,setDescription] = useState("");
   const [parsedDescription,setParsedDescription] = useState<string|null>(null);
   const [needs,setNeeds] = useState<Needs>(() => interpret("").needs);
-  const [rawPlan,setPlan] = useState<Plan>(emptyPlan);
   const coverage = useCoverage();
-  const plan = useMemo(() => coverage && (!rawPlan.insurer || rawPlan.insurer!==coverage.insurer) ? {...rawPlan,...planOf(coverage)} : rawPlan,[coverage,rawPlan]);
+  const plan = useMemo<Plan>(() => coverage ? planOf(coverage) : emptyPlan,[coverage]);
   const [filter,setFilter] = useState<Filter>("all");
   const [selected,setSelected] = useState("");
   const [checked,setChecked] = useState<Evidence>([]);
@@ -50,9 +51,6 @@ export default function Demo() {
     window.scrollTo({top:0,behavior:"instant"});
     main.current?.querySelector("h1")?.focus({preventScroll:true});
   },[screen]);
-  useEffect(() => {
-    if (screen==="describe" && invited) main.current?.querySelector<HTMLElement>(".builder-heading h2")?.focus({preventScroll:true});
-  },[screen,invited]);
 
   const ranked = useMemo(() => plan.insurer && plan.type ? rankProviders(providers,needs,plan) : [],[needs,plan]);
   const matches = useMemo(() => ranked.filter((match) =>
@@ -63,8 +61,16 @@ export default function Demo() {
 
   function go(next:Screen) {
     setError("");
-    if (next!=="home" && next!=="portal" && next!=="explore") setPatientStep(next);
+    if (next in backLinks) setPatientStep(next as PatientStep);
     setScreen(next);
+  }
+  function findCare() {
+    go(!signedIn ? "signin" : !coverage ? "insurance" : "explore");
+  }
+  function changeInsurance() {
+    clearCase();
+    setPatientStep(null);
+    go("insurance");
   }
   function openWorkspace() {
     setCaseId(null);
@@ -79,7 +85,6 @@ export default function Demo() {
     if (preset || text!==parsedDescription) {
       const parsed = interpret(text);
       setNeeds(preset ? parsed.needs : mergePreferences(needs,parsed.needs));
-      setPlan({...(preset ? emptyPlan : plan),...parsed.plan});
       setParsedDescription(text);
       clearCase();
     }
@@ -90,6 +95,7 @@ export default function Demo() {
     if (!plan.insurer || !plan.type) {setError("Add your insurance card or member ID to see your matches.");return;}
     setFilter("all");
     setSelected("");
+    setMatchBack("review");
     go("results");
   }
   const select = useCallback((id:string) => setSelected(id),[]);
@@ -121,30 +127,37 @@ export default function Demo() {
     setCaseId(draft.caseId);
     go("updates");
   }
-  const walkthrough = screen!=="home" && screen!=="portal" && screen!=="explore" ? screen : null;
+  const walkthrough = screen in backLinks ? screen as PatientStep : null;
   function back() {
-    if (screen==="describe" && invited) {setInvited(false);return;}
-    if (screen==="updates" && (!draft || draft.caseId!==activeCase?.id)) {go("describe");return;}
+    if (screen==="updates" && (!draft || draft.caseId!==activeCase?.id)) {openWorkspace();return;}
+    if (screen==="results") {go(matchBack);return;}
     if (walkthrough) go(backLinks[walkthrough]);
   }
   return <div className="app-shell">
     <header className="topbar no-print"><div className="wide topbar-inner">
       <button className="brand" type="button" onClick={() => go("home")}><span className="brand-icon"><HeartHandshake size={15}/></span><span>Keep My Therapist</span></button>
-      {screen==="home" ? <button type="button" className="button primary benefit-start" onClick={() => go(patientStep)}>Get started</button>
+      {screen==="home" ? <button type="button" className="button primary benefit-start" onClick={findCare}>Get started</button>
         : <nav className="benefit-toggle" aria-label="Demo views">
-          <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => go(patientStep)}>Patient</button>
-          <button type="button" aria-current={screen==="explore" ? "page" : undefined} onClick={() => go("explore")}>Explorer</button>
+          {coverage && !["insurance","signin","benefits"].includes(screen) && <InsuranceAdded/>}
+          <button type="button" aria-current={walkthrough ? "page" : undefined} onClick={() => patientStep && (coverage || patientStep==="updates") ? go(patientStep) : findCare()}>Patient</button>
+          <button type="button" aria-current={screen==="explore" ? "page" : undefined} onClick={findCare}>Explorer</button>
           <button type="button" aria-current={screen==="portal" ? "page" : undefined} onClick={() => go("portal")}>Workspace</button>
         </nav>}
     </div></header>
     <main ref={main}>
-      {screen==="home" && <Landing onPatient={() => go(patientStep)} onWorkspace={openWorkspace} onExplore={() => go("explore")}/>}
-      {screen==="explore" && <NetworkExplorer onContinue={(value,next) => {setNeeds(value);setPlan(next);clearCase();setFilter("all");setSelected("");setInvited(true);go("results");}}/>}
+      {screen==="home" && <Landing onPatient={findCare} onWorkspace={openWorkspace} onExplore={findCare}/>}
+      {screen==="signin" && <section className="onboarding"><div className="page-heading"><span className="benefit-kicker">DEMO SIGN-IN</span><h1 tabIndex={-1}>Welcome, Leo</h1><p>Continue with the sample patient profile. No account needed.</p></div>
+        <button type="button" className="button primary" onClick={() => {setSignedIn(true);go(coverage ? "explore" : "insurance");}}><UserRound size={16}/> Continue as Leo <ArrowRight size={16}/></button></section>}
+      {screen==="insurance" && <section className="onboarding"><button type="button" className="subtle" onClick={() => go(coverage ? "benefits" : "signin")}><ArrowLeft size={15}/> Back</button>
+        <div className="page-heading"><span className="benefit-kicker">YOUR COVERAGE</span><h1 tabIndex={-1}>{coverage ? "Change your insurance card" : "Add your insurance card"}</h1><p>Add it once, then use it to check benefits and find therapists.</p></div>
+        <CoverageCapture onDone={() => {setSignedIn(true);go("benefits");}}/></section>}
+      {screen==="benefits" && coverage && <BenefitsEligibility coverage={coverage} onChange={changeInsurance} onContinue={() => {setSignedIn(true);go("explore");}}/>}
+      {screen==="explore" && coverage && <NetworkExplorer onDescribe={() => go("describe")} onContinue={(value) => {setNeeds(value);clearCase();setFilter("all");setSelected("");setMatchBack("explore");go("results");}}/>}
       {walkthrough && <Walkthrough step={walkthrough} onBack={back}>
-      {screen==="describe" && (invited ? <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
+      {screen==="describe" && <DescribeSearch description={description} needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} setDescription={setDescription}
         onApply={() => applyDescription(description)} onContinue={() => {applyDescription(description);go("review");}}
-        onPreset={(text) => {applyDescription(text,true);go("review");}}/> : <Invitation onStart={() => setInvited(true)}/>)}
-      {screen==="review" && <ReviewSearch needs={needs} plan={plan} setNeeds={(value) => {setNeeds(value);clearCase();}} setPlan={(value) => {setPlan(value);clearCase();setError("");}} error={error} onSubmit={search}/>}
+        onPreset={(text) => {applyDescription(text,true);go("review");}}/>}
+      {screen==="review" && <ReviewSearch needs={needs} setNeeds={(value) => {setNeeds(value);clearCase();}} error={error} onSubmit={search}/>}
       {screen==="results" && <MatchResults matches={matches} active={active} needs={needs} plan={plan} filter={filter}
         onFilter={(value) => {setFilter(value);setSelected("");}} onSelect={select} onCase={openCase}/>}
       {screen==="case" && active && <CaseExplanation match={active} gap={gap} needs={needs} plan={plan} checked={checked}
@@ -160,12 +173,13 @@ export default function Demo() {
       {screen==="portal" && <div className="benefit-workspace">
         <aside className="workspace-nav no-print" aria-label="Workspace navigation">
           <span>WORKSPACE</span><button type="button" aria-current="page" onClick={openWorkspace}><FolderOpen size={16}/> Cases</button>
-          <button type="button" onClick={() => go("describe")}><Search size={16}/> Find care</button>
+          <button type="button" onClick={findCare}><Search size={16}/> Find care</button>
+          <button type="button" onClick={() => go(coverage ? "benefits" : "insurance")}><CreditCard size={16}/> Insurance settings</button>
           <button type="button" onClick={() => go("home")}><ArrowLeft size={16}/> Back to site</button>
           <small>Demo workspace</small>
         </aside>
         <div className="workspace-body">{activeCase ? <CaseWorkspace key={activeCase.id} item={activeCase} onBack={() => setCaseId(null)} onUpdate={updateCase}/>
-        : <CasesDashboard cases={cases} onOpen={(id) => {setCaseId(id);setPatientStep("updates");}} onNew={() => go("describe")}/>}</div>
+        : <CasesDashboard cases={cases} onOpen={(id) => {setCaseId(id);setPatientStep("updates");}} onNew={findCare}/>}</div>
       </div>}
     </main>
     <footer className="wide footer no-print"><span>Keep My Therapist</span><span>Demo only. Providers, openings, network status and prices are fictional.</span></footer>

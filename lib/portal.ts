@@ -55,6 +55,18 @@ export function clocks(item:PatientCase) {
 export function clockDate(item:PatientCase,now:string) {
   return item.today > now ? item.today : now;
 }
+export function responseDeadline(item:PatientCase,day:string) {
+  const rule = stateRule(item.plan.state);
+  if (item.plan.funding!=="fully-insured" || !rule?.complaintWait) return null;
+  const date = clocks(item)?.response ?? addBusinessDays(day,rule.complaintWait);
+  let remaining = 0;
+  for (let next=day;next<date;) {
+    next = addBusinessDays(next,1);
+    if (next<=date) remaining++;
+  }
+  const responded = item.messages.some((message) => message.from==="insurer");
+  return {date,projected:!item.sentAt,remaining,responded};
+}
 export function compose(item:PatientCase,kind:MessageKind):Composer {
   const insurer = caseInsurer(item);
   const reference = `SCA-${item.id.slice(0,8).toUpperCase()}`;

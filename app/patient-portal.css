@@ -16,6 +16,14 @@
 .case-list-row:hover { background:#faf8ff; }
 .case-list-row strong,.case-list-row small { display:block; }
 .case-list-row small,.thread-title small { font-size:12px; color:var(--muted); font-weight:450; margin-top:3px; }
+.case-deadline { display:flex; align-items:flex-start; gap:8px; margin-bottom:12px; padding:10px 12px; border:1px solid #e0daf9; border-radius:8px; background:#f8f6ff; color:var(--violet-ink); }
+.case-deadline svg { flex:none; }
+.case-deadline strong { display:block; font-size:13px; }
+.case-deadline small { display:block; margin-top:2px; font-size:12px; }
+.case-deadline small + small { margin-top:5px; color:var(--muted); }
+.case-deadline.compact { display:block; width:fit-content; margin:5px 0 0; padding:4px 8px; }
+.case-deadline.compact strong { font-size:11px; }
+.case-deadline.compact small { font-size:11px; }
 .portal-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:var(--lavender); color:var(--violet-ink); }
 .case-status { display:inline-flex; width:max-content; align-items:center; padding:5px 10px; border-radius:20px; background:var(--lavender); color:var(--violet-ink); font-size:12px; font-weight:700; white-space:nowrap; }
 .case-status.draft { color:#595563; background:#f2f0f4; }

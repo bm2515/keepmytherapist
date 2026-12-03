@@ -1,9 +1,8 @@
-import { CoverageStep } from "./coverage-card";
+import { InsuranceAdded } from "./coverage-card";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowRight, CalendarDays, Check, ChevronDown, Heart, MessageCircle, Plus, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { labels, options } from "../lib/interpret";
-import { states } from "../lib/law";
-import { boroughs, locations, presets, type Kind, type Needs, type Plan } from "../lib/model";
+import { boroughs, locations, presets, type Kind, type Needs } from "../lib/model";
 
 type SearchProps = {
   description: string;
@@ -36,9 +35,7 @@ export function DescribeSearch({ description, needs, setNeeds, setDescription, o
 
 type ReviewProps = {
   needs: Needs;
-  plan: Plan;
   setNeeds: (value: Needs) => void;
-  setPlan: (value: Plan) => void;
   error: string;
   onSubmit: (event: FormEvent) => void;
 };
@@ -102,28 +99,16 @@ function TraitChoices({ needs, setNeeds, builder=false }: Pick<ReviewProps,"need
   </details></>;
 }
 
-export function ReviewSearch({needs,plan,setNeeds,setPlan,error,onSubmit}: ReviewProps) {
+export function ReviewSearch({needs,setNeeds,error,onSubmit}: ReviewProps) {
   return <form className="narrow review-form" onSubmit={onSubmit}>
-    <div className="page-heading"><h2>Check your plan</h2><p>Add your card once. We fill in your plan for you.</p></div>
+    <div className="page-heading"><h2>Review your search</h2><p>We’ll use your saved plan to check who’s in network.</p></div>
     <section className="review-section">
       <h2>Your preferences</h2>
       <TraitChoices needs={needs} setNeeds={setNeeds}/>
     </section>
     <section className="review-section">
       <h2>Your insurance</h2>
-      <CoverageStep/>
-      <details className="disclosure">
-        <summary>Plan state and funding <span className="summary-meta">{plan.state} · {plan.funding==="fully-insured" ? "Fully insured" : plan.funding==="self-funded" ? "Self-funded" : "Not sure"}</span><ChevronDown className="disclosure-icon" size={16}/></summary>
-        <div className="disclosure-body coverage-row">
-          <div className="field"><label htmlFor="plan-state">Plan state</label>
-            <select id="plan-state" value={plan.state} onChange={(event) => setPlan({...plan,state:event.target.value})}>
-              {states.map((state) => <option key={state.code} value={state.code}>{state.name}</option>)}
-            </select>
-          </div>
-          <fieldset className="field"><legend>Plan funding</legend><div className="chips">{([["unknown","Not sure"],["fully-insured","Fully insured"],["self-funded","Self-funded (ERISA)"]] as const).map(([funding,label]) =>
-            <button className="chip" type="button" aria-pressed={plan.funding===funding} key={funding} onClick={() => setPlan({...plan,funding})}>{label}</button>)}</div></fieldset>
-        </div>
-      </details>
+      <InsuranceAdded/>
     </section>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="screen-actions"><button type="submit" className="button primary">Find my matches <ArrowRight size={17}/></button></div>

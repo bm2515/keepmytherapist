@@ -11,16 +11,16 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The Next.js app can also build on Vercel with no secrets or paid API calls. Leaflet loads OpenStreetMap tiles with attribution. The ranked list and case flow still work without tiles.
+Open http://localhost:3000. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` before building to use Google Maps JavaScript API in the explorer and matches. This browser key should be restricted to authorized website referrers and the Maps JavaScript API. If it is unset or fails to load, Leaflet uses OpenStreetMap tiles with attribution. The ranked list and case flow still work without tiles.
 
 ## Live walkthrough
 
-1. Choose **I’m a patient** to open the invitation. Start with a therapist profile: tap preferences, describe what you want, or choose **Find OCD care** for a ready-made example. Review the preferences and Aetna PPO coverage.
-2. Compare the top out-of-network match with the in-network listings. Switch from **List** to **Map** to see the locations and look at the sample cost per session.
+1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. Review therapy benefits before opening the explorer. Try Leo’s attributes to show how the map and network counts change, or choose **Describe in your own words** and **Find OCD care** for a ready-made example.
+2. Compare an out-of-network match with the in-network listings. Hover over a map price to see the estimated fee, availability and specialties.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
 4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save and track request**.
 5. Review the simulated message and attachments, then follow replies in the conversation. Choose **Ask a question** for a short summary, or switch to **Workspace** for status groups, document review, the call log, and demo controls for reminders and decisions. Nothing is sent.
-6. Use **Find anxiety support** for the in-network path. Under **Plan state and funding**, switch to self-funded to show why the New York request language changes.
+6. Use **Find anxiety support** for the in-network path. To try a self-funded sample, go to **Insurance settings** in the workspace, change the card, and enter `UHC123456`. The New York deadline then asks you to verify rather than assuming it applies.
 
 For the seven-minute presentation, reserve the middle three minutes for this walkthrough. Before it, show results against your pre-set experiment thresholds; after it, name what you learned and what you would test next. The fixture results are not market validation.
 

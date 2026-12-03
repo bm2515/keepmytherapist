@@ -2,15 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState, type DragEvent } from "react";
-import { ArrowRight, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowRight, Brain, Building2, CalendarDays, Check, Globe, Languages, Moon, RotateCcw, Sparkles, UserRound, UsersRound, Wrench, X } from "lucide-react";
 import { explore, findTrait, tileOf, traitGroups } from "../lib/explore";
-import { planOf, useCoverage } from "../lib/coverage";
-import { locations, type Needs, type Plan } from "../lib/model";
-import { CoverageCapture, CoverageSummary } from "./coverage-card";
+import { useCoverage } from "../lib/coverage";
+import { locations, type Needs } from "../lib/model";
 import { interpret } from "../lib/interpret";
 
 const ExplorerMap = dynamic(() => import("./explorer-map"), { ssr: false, loading: () => <div className="explorer-map"/> });
-const toneOf = (label: string) => tileOf(label)?.tone ?? "violet";
+const icons = {language:Languages,gender:UserRound,parent:UsersRound,immigrant:Globe,focus:Brain,approach:Wrench,inperson:Building2,evenings:Moon,weekends:CalendarDays,age:UsersRound};
 const leo = ["ADHD", "In person", "Man", "Mandarin"];
 
 function needsFrom(picked: string[], location: string): Needs {
@@ -30,11 +29,11 @@ function needsFrom(picked: string[], location: string): Needs {
   return { ...needs, location };
 }
 
-export function NetworkExplorer({ onContinue }: { onContinue: (needs: Needs, plan: Plan) => void }) {
+export function NetworkExplorer({ onContinue, onDescribe }: { onContinue: (needs: Needs) => void; onDescribe: () => void }) {
   const [center, setCenter] = useState("Park Slope");
   const [radius, setRadius] = useState(5);
   const coverage = useCoverage();
-  const [editingCard, setEditingCard] = useState(false);
+  const [language, setLanguage] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const insurer = coverage?.insurer ?? "";
   const [picked, setPicked] = useState<string[]>([]);
@@ -56,15 +55,18 @@ export function NetworkExplorer({ onContinue }: { onContinue: (needs: Needs, pla
     const tile = traitGroups.find((item) => item.id === id);
     if (!tile) return;
     if (tile.traits.length === 1) { const label = tile.traits[0].label; if (picked.includes(label)) remove(label); else add(label); }
-    else setOpen(open === id ? null : id);
+    else { setOpen(open === id ? null : id); setLanguage(""); }
   }
   function drop(event: DragEvent) { event.preventDefault(); setHover(false); chooseTile(event.dataTransfer.getData("text/plain")); }
   const chosen = (id: string) => picked.find((item) => tileOf(item)?.id === id);
   const openTile = traitGroups.find((tile) => tile.id === open);
+  const visibleTraits = openTile?.id === "language"
+    ? language.trim() ? openTile.traits.filter(({label}) => label.toLowerCase().includes(language.trim().toLowerCase())) : openTile.traits.slice(0,3)
+    : openTile?.traits;
 
   return <section className="explorer">
     <header className="explorer-head">
-      <span className="benefit-eyebrow">NETWORK EXPLORER · NO SIGN UP</span>
+      <span className="benefit-eyebrow">NETWORK EXPLORER</span>
       <h1 tabIndex={-1}>How many therapists <em>really</em> fit?</h1>
       <p>Drop what matters onto the dial. Watch your options shrink, and see how many are in your network.</p>
     </header>
@@ -72,25 +74,26 @@ export function NetworkExplorer({ onContinue }: { onContinue: (needs: Needs, pla
     <div className="explorer-controls">
       <label>Near<select value={center} onChange={(event) => setCenter(event.target.value)}>{locations.map((place) => <option key={place.name}>{place.name}</option>)}</select></label>
       <label className="explorer-radius">Within <strong>{radius} mi</strong><input type="range" min={1} max={12} value={radius} onChange={(event) => setRadius(Number(event.target.value))}/></label>
-      {coverage && !editingCard && <CoverageSummary compact onChange={() => setEditingCard(true)}/>}
     </div>
-    {(!coverage || editingCard) && <div className="explorer-capture"><CoverageCapture onDone={() => setEditingCard(false)}/></div>}
 
     <div className="explorer-stage">
       <div className="explorer-tray" aria-label="Therapist attributes">
         <p className="tray-hint">Tap or drag a tile onto the dial</p>
         <div className="tile-grid">{traitGroups.map((tile) => {
           const value = chosen(tile.id);
-          return <button key={tile.id} type="button" draggable className={`tile tone-${tile.tone}`} aria-pressed={Boolean(value)} aria-expanded={tile.traits.length > 1 ? open === tile.id : undefined}
+          const Icon = icons[tile.id as keyof typeof icons];
+          return <button key={tile.id} type="button" draggable className="tile tone-violet" aria-pressed={Boolean(value)} aria-expanded={tile.traits.length > 1 ? open === tile.id : undefined}
             onDragStart={(event) => event.dataTransfer.setData("text/plain", tile.id)} onClick={() => chooseTile(tile.id)}>
-            <span className="tile-emoji" aria-hidden="true">{tile.emoji}</span>
+            <Icon size={21} aria-hidden="true"/>
             <span className="tile-name">{tile.traits.length > 1 && value ? value : tile.name}</span>
-            {value && <span className="tile-check" aria-hidden="true">✓</span>}
+            {value && <Check className="tile-check" size={13} aria-hidden="true"/>}
           </button>;
         })}</div>
-        {openTile && <div className={`tile-picker tone-${openTile.tone}`} role="group" aria-label={`Choose ${openTile.name}`}>
-          <span>{openTile.emoji} Pick one</span>
-          <div>{openTile.traits.map((trait) => <button key={trait.label} type="button" aria-pressed={picked.includes(trait.label)} onClick={() => picked.includes(trait.label) ? (remove(trait.label), setOpen(null)) : add(trait.label)}>{trait.label}</button>)}</div>
+        {openTile && <div className="tile-picker tone-violet" role="group" aria-label={`Choose ${openTile.name}`}>
+          <span>Pick one</span>
+          {openTile.id === "language" && <input type="search" value={language} onChange={(event) => setLanguage(event.target.value)} aria-label="Search languages" placeholder="Search more languages"/>}
+          <div>{visibleTraits?.map((trait) => <button key={trait.label} type="button" aria-pressed={picked.includes(trait.label)} onClick={() => picked.includes(trait.label) ? (remove(trait.label), setOpen(null)) : add(trait.label)}>{trait.label}</button>)}</div>
+          {!visibleTraits?.length && <small>No matching languages in this directory.</small>}
         </div>}
         <button type="button" className="example" onClick={() => setPicked(leo)}><Sparkles size={13}/> Try Leo: ADHD, in person, man, Mandarin</button>
       </div>
@@ -104,7 +107,8 @@ export function NetworkExplorer({ onContinue }: { onContinue: (needs: Needs, pla
         <div className="dial-readout" aria-live="polite">
           <strong>{result.remaining.length}</strong>
           <span>of {result.nearby.length} nearby fit</span>
-          <em className={result.network ? "" : "is-zero"}>{coverage ? `${result.network} in your network` : "Add your card to check network"}</em>
+          <em>{result.network} in network</em>
+          <em className="out-count">{result.outOfNetwork} out of network</em>
         </div>
         <small>{picked.length ? "Drop more to narrow it down" : "Drag an attribute here"}</small>
       </div>
@@ -112,19 +116,20 @@ export function NetworkExplorer({ onContinue }: { onContinue: (needs: Needs, pla
       <div className="explorer-side">
         <ExplorerMap center={result.place} radius={radius} pins={result.pins}/>
         <div className="map-key"><span className="key-network">In network</span><span className="key-out">Out of network</span><span className="key-off">Filtered out</span></div>
+        <p className="map-fee-note">Estimated session fees before insurance</p>
       </div>
     </div>
 
     <div className="explorer-funnel">
-      <ol>{result.steps.map((step, index) => <li key={step.label} className={index ? `tone-${toneOf(step.label)}` : ""}>
+      <ol>{result.steps.map((step, index) => <li key={step.label} className="tone-violet">
         <div className="funnel-bar"><span style={{ width: `${result.nearby.length ? Math.max(step.total / result.nearby.length * 100, 2) : 0}%` }}/><b style={{ width: `${result.nearby.length ? step.network / result.nearby.length * 100 : 0}%` }}/></div>
-        <span className="funnel-label">{index ? <button type="button" onClick={() => remove(step.label)} aria-label={`Remove ${step.label}`}>{tileOf(step.label)?.emoji} {step.label} <X size={11}/></button> : step.label}</span>
+        <span className="funnel-label">{index ? <button type="button" onClick={() => remove(step.label)} aria-label={`Remove ${step.label}`}>{step.label} <X size={11}/></button> : step.label}</span>
         <span className="funnel-count">{step.total} <small>· {step.network} in network</small></span>
       </li>)}</ol>
       <div className="explorer-actions">
         {picked.length > 0 && <button type="button" className="button secondary" onClick={() => setPicked([])}><RotateCcw size={15}/> Start over</button>}
-        <button type="button" className="button primary" disabled={!picked.length || !coverage} onClick={() => coverage && onContinue(needsFrom(picked, center), planOf(coverage))}>
-          {coverage && result.network === 0 && picked.length ? "Your network can't match this. Build my case" : "See my matches"} <ArrowRight size={16}/></button>
+        <button type="button" className="subtle" onClick={onDescribe}>Describe in your own words</button>
+        <button type="button" className="button primary" onClick={() => onContinue(needsFrom(picked, center))}>{result.remaining.length ? "See my matches" : "See closest matches"} <ArrowRight size={16}/></button>
       </div>
       <p className="explorer-note">Sample data. Therapists, traits and networks are fictional and shown for demonstration.</p>
     </div>

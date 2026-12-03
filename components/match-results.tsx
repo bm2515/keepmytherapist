@@ -90,7 +90,7 @@ export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect
         {matches.length>4 && <button type="button" className="subtle show-more" aria-expanded={more} onClick={() => setMore(!more)}>{more ? "Show fewer" : `Show all ${matches.length} results`} <ChevronDown size={14}/></button>}
       </div>
       <div className="map-panel"><ProviderMap matches={matches} selected={active?.provider.id ?? ""} onSelect={onSelect} location={needs.location}/>
-        <div className="map-legend"><span><i className="pin-in"/> In network</span><span><i className="pin-out"/> Out of network</span><span><i className="pin-full"/> No opening</span></div>
+        <div className="map-legend"><span><i className="pin-in"/> In network</span><span><i className="pin-out"/> Out of network</span><span>Estimated session fees</span></div>
       </div>
     </div>
     {view==="map" && estimate}

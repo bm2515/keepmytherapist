@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {addBusinessDays,clocks,compose,createCase,groupCases,nextAction,sendMessage,simulate} from "./portal";
+import {addBusinessDays,clocks,compose,createCase,groupCases,nextAction,responseDeadline,sendMessage,simulate} from "./portal";
 import type {Plan} from "./model";
 
 const plan:Plan = {insurer:"aetna",type:"PPO",state:"NY",funding:"fully-insured"};
@@ -45,6 +45,17 @@ describe("patient case portal", () => {
     item = sendMessage(item,compose(item,"appeal"),item.today);
     expect(item.status).toBe("appeal");
     expect(simulate(item,"approve",item.today).status).toBe("approved");
+  });
+  it("projects a draft date, anchors to sending, and counts weekdays until reply", () => {
+    const draft = makeCase();
+    expect(responseDeadline(draft,day)).toEqual({date:"2026-12-09",remaining:3,projected:true,responded:false});
+    const sent = sendMessage(draft,compose(draft,"request"),day);
+    expect(responseDeadline(sent,"2026-12-06")).toEqual({date:"2026-12-09",remaining:3,projected:false,responded:false});
+    expect(responseDeadline(sent,"2026-12-08")?.remaining).toBe(1);
+    expect(responseDeadline(sent,"2026-12-10")?.remaining).toBe(0);
+    expect(responseDeadline(simulate(sent,"reply",day),"2026-12-07")?.responded).toBe(true);
+    expect(responseDeadline({...sent,plan:{...plan,state:"CA"}},day)).toBeNull();
+    expect(responseDeadline({...sent,plan:{...plan,funding:"self-funded"}},day)).toBeNull();
   });
   it("never sends an empty message or files an initial request twice", () => {
     const draft = makeCase();

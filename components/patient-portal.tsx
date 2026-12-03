@@ -3,13 +3,23 @@ import { ArrowLeft, ArrowRight, CalendarClock, Check, ChevronDown, FileText, Inb
 import { demoBenefits, estimateCosts } from "../lib/cost";
 import type { Match } from "../lib/match";
 import type { Plan } from "../lib/model";
-import { caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, groupCases, nextAction, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
+import { caseDate, caseInsurer, clockDate, clocks, compose, dateOnly, groupCases, nextAction, responseDeadline, sendMessage, simulate, statuses, type Composer, type MessageKind, type PatientCase } from "../lib/portal";
 import { money } from "./match-results";
 
 const messageLabels:Record<MessageKind,string> = {request:"Review message",followup:"Write a follow-up",escalation:"Draft a DFS complaint",appeal:"Prepare an appeal"};
 
 function notice() {
   return <p className="portal-notice"><ShieldCheck size={16}/> Simulation only. Nothing is sent to an insurer or agency. Use sample information.</p>;
+}
+
+function ResponseDeadline({item,compact=false}:{item:PatientCase;compact?:boolean}) {
+  const deadline = responseDeadline(item,clockDate(item,dateOnly(new Date())));
+  const title = !deadline ? "Verify your response deadline" : deadline.projected ? "Estimated response date if sent today" : "Access complaint response deadline";
+  const summary = deadline ? `${caseDate(deadline.date)} · ${deadline.responded ? "Reply received" : deadline.remaining===0 ? "Reminder reached" : `${deadline.remaining} business ${deadline.remaining===1 ? "day" : "days"} ${deadline.projected ? "from sending" : "left"}`}` : "Ask your plan which response window applies.";
+  return <span className={compact ? "case-deadline compact" : "case-deadline"}>
+    {!compact && <CalendarClock size={18}/>} <span><strong>{title}</strong><small>{summary}</small>
+      {!compact && deadline && <small>New York sample access complaint timeline, not an SCA decision deadline. It starts when the plan receives the complaint. Weekends are excluded; verify holidays and actual receipt.</small>}</span>
+  </span>;
 }
 
 export function CasesDashboard({cases,onOpen,onNew}: {cases:PatientCase[]; onOpen:(id:string)=>void; onNew:()=>void}) {
@@ -22,7 +32,7 @@ export function CasesDashboard({cases,onOpen,onNew}: {cases:PatientCase[]; onOpe
     {!cases.length && <div className="case-list portal-empty"><Inbox size={26}/><h2>No cases yet</h2><p>Once you save a request draft, it will show up here.</p></div>}
     {groups.filter(({items}) => items.length>0).map(({title,items}) => <section className="case-bucket" key={title}><h2>{title}</h2><div className="case-list">
       {items.map((item) => <button key={item.id} type="button" className="case-list-row" onClick={() => onOpen(item.id)}>
-        <span className="portal-icon"><FileText size={20}/></span><span><strong>{item.therapist}</strong><small>{caseInsurer(item)} · {caseDate(item.opened)}</small></span>
+        <span className="portal-icon"><FileText size={20}/></span><span><strong>{item.therapist}</strong><small>{caseInsurer(item)} · {caseDate(item.opened)}</small><ResponseDeadline item={item} compact/></span>
         <span className={`case-status ${item.status}`}>{statuses[item.status]}</span><ArrowRight size={17}/>
       </button>)}
     </div></section>)}
@@ -130,6 +140,7 @@ export function PatientUpdates({item,cases,onUpdate,onOpen,onWorkspace,onQuestio
   }}/> : <section className="patient-thread">
     <h2 className="thread-heading" tabIndex={-1}>{item.therapist} <span className={`case-status ${item.status}`}>{statuses[item.status]}</span></h2>
     <p className="bubble-stamp">{caseInsurer(item)} · Simulated conversation</p>
+    <ResponseDeadline item={item}/>
     <div className="message-bubbles">
       {!item.messages.length && <div className="chat-bubble">Your request is ready to review. Check the letter and attachments before you send.</div>}
       {item.messages.map((entry,index) => <details className={`chat-bubble ${entry.from==="patient" ? "bubble-sent" : ""}`} key={index} open={entry.from==="insurer" && index===item.messages.length-1}>
@@ -191,6 +202,7 @@ export function CaseWorkspace({item,onUpdate,onBack}: {item:PatientCase;onUpdate
     <button type="button" className="subtle back" onClick={onBack}><ArrowLeft size={16}/> My cases</button>
     <div className="portal-heading page-heading"><div><span className="portal-kicker">NETWORK EXCEPTION</span><h1 tabIndex={-1}>{item.therapist}</h1><p>{caseInsurer(item)} · {item.plan.state} · Sample case</p></div><span className={`case-status ${item.status}`}>{statuses[item.status]}</span></div>
     {notice()}
+    <ResponseDeadline item={item}/>
     <div className="case-next">
       <span className="portal-icon"><CalendarClock size={20}/></span>
       <div><span className="portal-kicker">NEXT STEP</span><h2>{action.title}</h2><p>{action.detail}</p></div>
