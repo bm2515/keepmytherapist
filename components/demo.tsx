@@ -13,6 +13,7 @@ import { interpret, mergePreferences } from "../lib/interpret";
 import { networkGap, rankProviders } from "../lib/match";
 import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
 import { createCase, dateOnly } from "../lib/portal";
+import { planOf, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 
 type Screen = "home" | PatientStep | "portal" | "explore";
@@ -29,7 +30,9 @@ export default function Demo() {
   const [description,setDescription] = useState("");
   const [parsedDescription,setParsedDescription] = useState<string|null>(null);
   const [needs,setNeeds] = useState<Needs>(() => interpret("").needs);
-  const [plan,setPlan] = useState<Plan>(emptyPlan);
+  const [rawPlan,setPlan] = useState<Plan>(emptyPlan);
+  const coverage = useCoverage();
+  const plan = useMemo(() => coverage && (!rawPlan.insurer || rawPlan.insurer!==coverage.insurer) ? {...rawPlan,...planOf(coverage)} : rawPlan,[coverage,rawPlan]);
   const [filter,setFilter] = useState<Filter>("all");
   const [selected,setSelected] = useState("");
   const [checked,setChecked] = useState<Evidence>([]);
@@ -84,7 +87,7 @@ export default function Demo() {
   }
   function search(event:FormEvent) {
     event.preventDefault();
-    if (!plan.insurer || !plan.type) {setError("Choose an insurance company and plan type to see your matches.");return;}
+    if (!plan.insurer || !plan.type) {setError("Add your insurance card or member ID to see your matches.");return;}
     setFilter("all");
     setSelected("");
     go("results");

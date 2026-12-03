@@ -14,27 +14,23 @@ export const isImmigrant = (provider: Provider) => seed(provider.id) % 5 === 0 |
 const has = (key: "languages" | "specialties" | "modalities" | "formats" | "availability" | "ages", value: string) =>
   (provider: Provider) => provider[key].includes(value);
 
-export const traitGroups: { id: string; name: string; tone: string; traits: Trait[] }[] = [
-  { id: "language", name: "Speaks", tone: "sky", traits: ["Mandarin","Spanish","Korean","Russian","Hindi","Arabic"].map((value) => ({ group: "language", label: value, test: has("languages", value) })) },
-  { id: "person", name: "Who they are", tone: "rose", traits: [
-    { group: "person", label: "Man", test: (provider) => provider.gender === "Man" },
-    { group: "person", label: "Woman", test: (provider) => provider.gender === "Woman" },
-    { group: "person", label: "Nonbinary", test: (provider) => provider.gender === "Nonbinary" },
-    { group: "person", label: "Parent", test: isParent },
-    { group: "person", label: "Immigrant", test: isImmigrant },
-  ] },
-  { id: "focus", name: "Helps with", tone: "violet", traits: ["ADHD","Anxiety","Trauma","OCD","Postpartum","LGBTQ+ care","Eating disorders"].map((value) => ({ group: "focus", label: value, test: has("specialties", value) })) },
-  { id: "approach", name: "Approach", tone: "mint", traits: ["CBT","EMDR","ERP","DBT","IFS"].map((value) => ({ group: "approach", label: value, test: has("modalities", value) })) },
-  { id: "logistics", name: "When and how", tone: "amber", traits: [
-    { group: "logistics", label: "In person", test: has("formats", "In person") },
-    { group: "logistics", label: "Evenings", test: has("availability", "Evenings") },
-    { group: "logistics", label: "Weekends", test: has("availability", "Weekends") },
-    { group: "logistics", label: "Sees teens", test: has("ages", "Teens") },
-    { group: "logistics", label: "Sees kids", test: has("ages", "Children") },
-  ] },
+const pick = (group: string, key: "languages" | "specialties" | "modalities", values: string[]) => values.map((value) => ({ group, label: value, test: has(key, value) }));
+export type Tile = { id: string; emoji: string; name: string; tone: string; traits: Trait[] };
+export const traitGroups: Tile[] = [
+  { id: "language", emoji: "🗣️", name: "Language", tone: "sky", traits: pick("language", "languages", ["Mandarin","Spanish","Korean","Russian","Hindi","Arabic","French","Portuguese","ASL"]) },
+  { id: "gender", emoji: "🧑", name: "Gender", tone: "rose", traits: ["Man","Woman","Nonbinary"].map((value) => ({ group: "gender", label: value, test: (provider: Provider) => provider.gender === value })) },
+  { id: "parent", emoji: "👨‍👧", name: "Parent", tone: "rose", traits: [{ group: "parent", label: "Parent", test: isParent }] },
+  { id: "immigrant", emoji: "🌍", name: "Immigrant", tone: "rose", traits: [{ group: "immigrant", label: "Immigrant", test: isImmigrant }] },
+  { id: "focus", emoji: "🧠", name: "Helps with", tone: "violet", traits: pick("focus", "specialties", ["ADHD","Anxiety","Depression","Trauma","OCD","Grief","Postpartum","LGBTQ+ care","Eating disorders"]) },
+  { id: "approach", emoji: "🛠️", name: "Approach", tone: "mint", traits: pick("approach", "modalities", ["CBT","EMDR","ERP","DBT","IFS","Psychodynamic"]) },
+  { id: "inperson", emoji: "🏢", name: "In person", tone: "amber", traits: [{ group: "inperson", label: "In person", test: has("formats", "In person") }] },
+  { id: "evenings", emoji: "🌙", name: "Evenings", tone: "amber", traits: [{ group: "evenings", label: "Evenings", test: has("availability", "Evenings") }] },
+  { id: "weekends", emoji: "📅", name: "Weekends", tone: "amber", traits: [{ group: "weekends", label: "Weekends", test: has("availability", "Weekends") }] },
+  { id: "age", emoji: "🧒", name: "Age group", tone: "amber", traits: [{ group: "age", label: "Sees teens", test: has("ages", "Teens") }, { group: "age", label: "Sees kids", test: has("ages", "Children") }] },
 ];
 export const allTraits = traitGroups.flatMap((group) => group.traits);
 export const findTrait = (label: string) => allTraits.find((trait) => trait.label === label);
+export const tileOf = (label: string) => traitGroups.find((tile) => tile.traits.some((trait) => trait.label === label));
 
 export function explore(center: string, radius: number, insurer: Insurer | "", picked: string[]) {
   const place = locations.find((item) => item.name === center) ?? locations[0];

@@ -1,8 +1,9 @@
+import { CoverageStep } from "./coverage-card";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowRight, CalendarDays, Check, ChevronDown, Heart, MessageCircle, Plus, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { labels, options } from "../lib/interpret";
 import { states } from "../lib/law";
-import { boroughs, insurers, locations, presets, type Kind, type Needs, type Plan } from "../lib/model";
+import { boroughs, locations, presets, type Kind, type Needs, type Plan } from "../lib/model";
 
 type SearchProps = {
   description: string;
@@ -103,22 +104,14 @@ function TraitChoices({ needs, setNeeds, builder=false }: Pick<ReviewProps,"need
 
 export function ReviewSearch({needs,plan,setNeeds,setPlan,error,onSubmit}: ReviewProps) {
   return <form className="narrow review-form" onSubmit={onSubmit}>
-    <div className="page-heading"><h2>Check your plan</h2><p>No member number or insurance card needed for this demo.</p></div>
+    <div className="page-heading"><h2>Check your plan</h2><p>Add your card once. We fill in your plan for you.</p></div>
     <section className="review-section">
       <h2>Your preferences</h2>
       <TraitChoices needs={needs} setNeeds={setNeeds}/>
     </section>
     <section className="review-section">
       <h2>Your insurance</h2>
-      <div className="coverage-row">
-        <div className="field"><label htmlFor="insurer">Insurance company</label>
-          <select id="insurer" value={plan.insurer} onChange={(event) => setPlan({...plan,insurer:event.target.value as Plan["insurer"]})}>
-            <option value="">Choose your insurer</option>{Object.entries(insurers).map(([key,name]) => <option key={key} value={key}>{name}</option>)}
-          </select>
-        </div>
-        <fieldset className="field"><legend>Plan type</legend><div className="chips">{(["PPO","EPO","HMO"] as const).map((type) =>
-          <button type="button" className="chip" aria-pressed={plan.type===type} key={type} onClick={() => setPlan({...plan,type})}>{type}</button>)}</div></fieldset>
-      </div>
+      <CoverageStep/>
       <details className="disclosure">
         <summary>Plan state and funding <span className="summary-meta">{plan.state} · {plan.funding==="fully-insured" ? "Fully insured" : plan.funding==="self-funded" ? "Self-funded" : "Not sure"}</span><ChevronDown className="disclosure-icon" size={16}/></summary>
         <div className="disclosure-body coverage-row">
