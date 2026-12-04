@@ -1,8 +1,23 @@
 import {describe,expect,it} from "vitest";
 import {eligibilityOf,lookupMember,sampleCards} from "./coverage";
-import {defaultPrice,explore,leo,profileDetails} from "./explore";
+import {defaultPrice,explore,leo,parseExplorerSearch,profileDetails} from "./explore";
+import {estimatePeriodCosts} from "./cost";
 
 describe("insurance-first search", () => {
+  it("parses supported descriptions into filter labels without treating a preference as insurance", () => {
+    expect(parseExplorerSearch("A Mandarin-speaking woman near Park Slope, in-person CBT for postpartum anxiety and ADHD, evenings or weekends, a parent or immigrant with Aetna")).toEqual({
+      location:"Park Slope",
+      traits:["Anxiety","ADHD","Postpartum","CBT","Mandarin","In person","Evenings","Weekends","Woman","Parent","Immigrant"],
+    });
+    expect(parseExplorerSearch("No weekends or telehealth. No immigrant. Spanish near Astoria")).toEqual({location:"Astoria",traits:["Spanish"]});
+  });
+  it("carries deductible progress across visits, not across a plan-year reset", () => {
+    const ppo = eligibilityOf(lookupMember("W284019376")!).benefits;
+    expect(estimatePeriodCosts(160,4,ppo)).toEqual({inNetwork:140,outOfNetwork:604,sca:140});
+    expect(estimatePeriodCosts(160,48,ppo)).toEqual({inNetwork:1680,outOfNetwork:3948,sca:1680});
+    const epo = eligibilityOf(lookupMember("XEMP551209")!).benefits;
+    expect(estimatePeriodCosts(160,4,epo)).toEqual({inNetwork:108,outOfNetwork:640,sca:108});
+  });
   it("derives sample plan eligibility and retains only the end of the member ID", () => {
     const aetna = lookupMember(" W2840-19376 ")!;
     expect(aetna).toMatchObject({memberId:"•••• 9376",insurer:"aetna",state:"NY",type:"PPO"});

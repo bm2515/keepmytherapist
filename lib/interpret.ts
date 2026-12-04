@@ -40,6 +40,13 @@ const matches = (text: string, term: string) => [...text.matchAll(new RegExp(`\\
   const clause = text.slice(0, match.index).split(/[,.!?;]|\b(?:but|and)\b/).at(-1) ?? "";
   return !/\b(?:no|not|never|without|dont want|cant do|cannot do)\b[^.!?]*$/.test(clause);
 });
+export function interpretTherapistBackground(description:string) {
+  const text = normalize(description);
+  return [
+    ...(matches(text,"parent|mom|dad|mother|father") ? ["Parent"] : []),
+    ...(matches(text,"immigrant|immigrated|immigration background") ? ["Immigrant"] : []),
+  ];
+}
 export type Interpretation = { needs: Needs; plan: Partial<Plan> };
 export interface Interpreter { interpret(text: string): Interpretation }
 

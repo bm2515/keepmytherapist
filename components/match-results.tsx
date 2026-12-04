@@ -47,7 +47,8 @@ export function CostDetails({match,plan}: {match:Match;plan:Plan}) {
   </details>;
 }
 
-export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect,onCase}: {
+export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect,onCase,calculator}: {
+  calculator?:React.ReactNode;
   matches:Match[];
   active:Match|undefined;
   needs:Needs;
@@ -70,6 +71,7 @@ export function MatchResults({matches,active,needs,plan,filter,onFilter,onSelect
         </>}</dl></div>
       {!active.inNetwork && <button type="button" className="button primary" onClick={onCase}>See how we’d build your case <ArrowRight size={17}/></button>}
     </div>
+    {calculator}
     <CostDetails key={active.provider.id} match={active} plan={plan}/>
   </div>;
   return <section className="workspace">

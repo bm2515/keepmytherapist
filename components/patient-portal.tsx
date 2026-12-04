@@ -103,10 +103,10 @@ function Calls({item,day,onUpdate}: {item:PatientCase;day:string;onUpdate:(item:
   </div>;
 }
 
-function MessageComposer({item,initial,onBack,onSend,embedded=false}: {item:PatientCase;initial:Composer;onBack:()=>void;onSend:(input:Composer)=>void;embedded?:boolean}) {
+function MessageComposer({item,initial,onBack,onSend,embedded=false}: {item:PatientCase;initial:Composer;onBack?:()=>void;onSend:(input:Composer)=>void;embedded?:boolean}) {
   const [message,setMessage] = useState(initial);
   const Heading = embedded ? "h2" : "h1";
-  return <section className="narrow portal-compose"><button type="button" className="subtle back" onClick={onBack}><ArrowLeft size={16}/> {embedded ? "Back to messages" : "Back to case"}</button>
+  return <section className="narrow portal-compose">{onBack && <button type="button" className="subtle back" onClick={onBack}><ArrowLeft size={16}/> {embedded ? "Back to messages" : "Back to case"}</button>}
     <div className="page-heading"><span className="portal-kicker">OUTBOX · SIMULATION</span><Heading tabIndex={-1}>{initial.kind==="request" ? "Review your message" : messageLabels[initial.kind]}</Heading><p>Make changes and check what’s attached before simulating the send.</p></div>
     {notice()}
     <form className="message-form" onSubmit={(event) => {event.preventDefault();onSend(message);}}>
@@ -124,6 +124,13 @@ function MessageComposer({item,initial,onBack,onSend,embedded=false}: {item:Pati
       <div className="screen-actions"><button type="submit" className="button primary" disabled={!message.subject.trim() || !message.body.trim()}>Simulate send <Send size={16}/></button></div>
     </form>
   </section>;
+}
+
+export function RequestSend({item,onSent}:{item:PatientCase;onSent:(item:PatientCase)=>void}) {
+  return <MessageComposer embedded item={item} initial={compose(item,"request")} onSend={(message) => {
+    const next = sendMessage(item,message,clockDate(item,dateOnly(new Date())));
+    if (next!==item) onSent(next);
+  }}/>;
 }
 
 function ShortlistOutreach({item,onUpdate}:{item:PatientCase;onUpdate:(item:PatientCase)=>void}) {

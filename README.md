@@ -15,12 +15,12 @@ Open http://localhost:3000. Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` before buildin
 
 ## Live walkthrough
 
-1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. Review therapy benefits, then choose **Use sample records** and review the simulated extraction. No document is read or saved.
-2. Choose **Try Leo** to see how the filters change the sample network counts. Select **Reach out for me**, fast-forward the simulated outreach, and add the log. Choose **Compare my current therapist** to review Leo’s out-of-network option.
+1. Choose **I’m a patient**, continue as Leo, and select the sample **Aetna PPO** card. On the benefits page, open **Estimate your therapy costs** and adjust visits per month or session rate. Continue to **Connect MyChart (Epic)** and review the optional sample import. No credentials or actual records are collected.
+2. Describe a therapist in the search box or choose **Try Leo**. Review the removable filter chips and the sample network counts. Select **Reach out for me**, fast-forward the simulated outreach, and add the log. Choose **Compare my current therapist** to review Leo’s out-of-network option and a calculator prefilled with the therapist’s sample rate.
 3. Choose **See how we’d build your case**. Expand **Check the network** to show why an opening is not always an in-person opening. Expand **Write the right request** to see which plan rules apply.
-4. Open the draft and review it one section at a time. Edit, copy, or print it, then choose **Save and track request**.
-5. Review and simulate sending the request. Choose **Simulate insurer shortlist**, contact the suggested offices, attach the log, and simulate resubmitting the updated request. The original complaint clock stays in place and the demo shows a separate follow-up date. Finish on **SCA Insights** to show sample outcomes by insurer and care need. No calls, emails, or insurer requests are actually sent.
-6. Use **Find anxiety support** for the in-network path. To try a self-funded sample, go to **Insurance settings** in the workspace, change the card, and enter `UHC123456`. The New York deadline then asks you to verify rather than assuming it applies.
+4. Choose **Review request** to see or edit the packet sections. Choose **Continue to send** to open the simulated message, then **Simulate send** to start tracking it.
+5. Choose **Simulate insurer shortlist**, contact the suggested offices, attach the log, and simulate resubmitting the updated request. The original complaint clock stays in place and the demo shows a separate follow-up date. Finish on **SCA Insights** to show sample outcomes by insurer and care need. No calls, emails, or insurer requests are actually sent.
+6. To try a self-funded sample, go to **Insurance settings** in the workspace, change the card, and enter `UHC123456`. The New York deadline then asks you to verify rather than assuming it applies.
 
 For the seven-minute presentation, use 3:30 for slides and 3:30 for the walkthrough. Report results against the pre-set experiment thresholds. The fixture results are not market validation.
 

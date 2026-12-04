@@ -1,4 +1,5 @@
 import { distanceMiles } from "./match";
+import { deterministicInterpreter, interpretTherapistBackground, kinds } from "./interpret";
 import { locations, providers, type Insurer, type Provider } from "./model";
 
 export type Trait = { group: string; label: string; test: (provider: Provider) => boolean };
@@ -34,6 +35,13 @@ export const defaultPrice = {min:Math.min(...providers.map(({fee}) => fee)),max:
 export type Bounds = {south:number;west:number;north:number;east:number};
 export type Price = {min:number;max:number};
 export const leo = ["ADHD","In person","Man","Mandarin"];
+
+export function parseExplorerSearch(text:string) {
+  const {needs} = deterministicInterpreter.interpret(text);
+  const labels = kinds.flatMap((kind) => needs[kind]).map((label) => label==="Teens" ? "Sees teens" : label==="Children" ? "Sees kids" : label);
+  return {traits:[...labels,...interpretTherapistBackground(text)].filter((label) => findTrait(label)),
+    location:locations.find(({name}) => name===needs.location)?.name ?? ""};
+}
 const sampleReviews = [
   "I felt listened to and never rushed.",
   "We talked through what I wanted out of therapy.",

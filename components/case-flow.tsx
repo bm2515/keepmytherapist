@@ -76,7 +76,7 @@ export function CaseExplanation({match,gap,needs,gapNeeds,plan,records,outreachS
         <p className="fine-print">Checking a task tracks your progress. It doesn’t add evidence or change the score.</p>
       </div>
     </details>
-    <div className="screen-actions"><button className="button primary" type="button" onClick={onDraft}>Open my draft <ArrowRight size={17}/></button></div>
+    <div className="screen-actions"><button className="button primary" type="button" onClick={onDraft}>Review request <ArrowRight size={17}/></button></div>
   </section>;
 }
 
@@ -94,24 +94,22 @@ export function PacketReview({packet,onChange,section,reviewed,onSection,onRevie
     setStatus("");
     onSection(index);
   }
-  const last = section===packet.length-1;
   const text = packet.map(({title,content}) => `${title}\n${content}`).join("\n\n");
   return <section className="narrow packet">
     <div className="no-print">
-      <div className="page-heading"><h2>Your request draft</h2><p>Make it yours, one section at a time.</p></div>
+      <div className="page-heading"><h2>Your request draft</h2><p>Choose any section to review or edit it.</p></div>
       <div className="packet-note"><ShieldCheck size={17}/> Demo only. Replace the sample information before using this draft.</div>
       <div className="packet-progress">
         <div><strong>Section {section+1} of {packet.length}</strong><small>{reviewed.length} reviewed</small></div>
-        <div className="packet-sections" aria-label="Draft sections">{packet.map((item,index) => <button type="button" key={item.title} aria-label={item.title} aria-current={index===section ? "step" : undefined} onClick={() => pick(index)}>{reviewed.includes(index) ? <Check size={14}/> : index+1}</button>)}</div>
+        <div className="packet-sections packet-section-labels" aria-label="Draft sections">{packet.map((item,index) => <button type="button" key={item.title} aria-current={index===section ? "true" : undefined} onClick={() => pick(index)}>{reviewed.includes(index) && <Check size={14}/>} {item.title}</button>)}</div>
       </div>
       <label className="packet-label" htmlFor="packet-text">{part.title}</label>
       <textarea id="packet-text" className="packet-text" value={part.content} onChange={(event) => {setStatus("");onChange(section,event.target.value);}}/>
       <div className="screen-actions packet-actions">
         <button type="button" className="subtle" onClick={() => window.print()}><Printer size={16}/> Print / Save PDF</button>
-        {last ? <button type="button" className="button primary" onClick={onSave}>Save and track request <ArrowRight size={17}/></button>
-          : <button type="button" className="button primary" onClick={() => {onReview();pick(section+1);}}>Review next section <ArrowRight size={17}/></button>}
+        {!reviewed.includes(section) && <button type="button" className="subtle" onClick={onReview}>Mark section reviewed</button>}
+        <button type="button" className="button primary" onClick={onSave}>Continue to send <ArrowRight size={17}/></button>
       </div>
-      {!last && <button type="button" className="subtle packet-save" onClick={onSave}>Save and track request <ArrowRight size={15}/></button>}
       {status && <p className="copy-status" role="status">{status}</p>}
       <details className="disclosure packet-tools">
         <summary>Copy and source options <ChevronDown className="disclosure-icon" size={16}/></summary>

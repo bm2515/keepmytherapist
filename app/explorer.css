@@ -98,6 +98,10 @@
   .explorer-results { grid-template-columns:minmax(0,1fr); }
 }
 .coverage-chip { display:inline-flex; align-items:center; gap:7px; border:1px solid #c3e8d8; background:#e9f7f1; color:#206b56; border-radius:99px; padding:8px 14px; font-size:13px; font-weight:680; }
+.explorer-description { display:grid; gap:6px; max-width:680px; margin:14px 0; }
+.explorer-description label { font-size:13px; font-weight:680; }
+.explorer-description > div { display:flex; gap:8px; }
+.explorer-description input { min-width:0; flex:1; }
 .coverage-capture { display:grid; gap:10px; border:1px solid var(--line); border-radius:16px; padding:16px; background:#fff; box-shadow:0 8px 24px #1a102a12; }
 .capture-head { display:flex; gap:10px; align-items:center; } .capture-head svg { color:var(--violet); }
 .capture-head div { display:grid; } .capture-head span { font-size:12.5px; color:var(--muted); }

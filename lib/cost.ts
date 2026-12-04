@@ -20,3 +20,17 @@ export function estimateCosts(fee: number, benefits: Benefits) {
   return {fee,network,sca:network,reimbursement,reimbursementAfterDeductible,withoutAgreement:money(fee-reimbursement),
     afterDeductible:money(fee-reimbursementAfterDeductible),allowed,subjectToDeductible};
 }
+
+export function estimatePeriodCosts(fee:number,visits:number,benefits:Benefits) {
+  let {inNetworkDeductible,outOfNetworkDeductible} = benefits;
+  let inNetwork = 0;
+  let outOfNetwork = 0;
+  for (let visit=0; visit<visits; visit++) {
+    const costs = estimateCosts(fee,{...benefits,inNetworkDeductible,outOfNetworkDeductible});
+    inNetwork += costs.network;
+    outOfNetwork += costs.withoutAgreement;
+    inNetworkDeductible = Math.max(0,inNetworkDeductible-Math.min(fee,benefits.inNetworkAllowed));
+    outOfNetworkDeductible -= costs.subjectToDeductible;
+  }
+  return {inNetwork:money(inNetwork),outOfNetwork:money(outOfNetwork),sca:money(inNetwork)};
+}

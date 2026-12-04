@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Brain, Building2, CalendarDays, ChevronDown, Globe, Languages, MapPin, Moon, Search, SlidersHorizontal, Sparkles, Star, UserRound, UsersRound, Video, Wrench, X } from "lucide-react";
-import { defaultPrice, explore, filterSections, findTrait, leo, profileDetails, type Bounds, type Price } from "../lib/explore";
+import { defaultPrice, explore, filterSections, findTrait, leo, parseExplorerSearch, profileDetails, type Bounds, type Price } from "../lib/explore";
 import { useCoverage } from "../lib/coverage";
 import { locations, type Needs, type Provider } from "../lib/model";
 import { interpret } from "../lib/interpret";
@@ -150,14 +150,18 @@ function ResultCard({provider,inNetwork,active,onHighlight,onCompare}:{
   </article>;
 }
 
-export function NetworkExplorer({onContinue,onDescribe,onOutreach,records,contacted,canKeepTherapist,initialPicked=[]}:{
-  onContinue:(needs:Needs,ids:string[],nearby:Provider[],id?:string)=>void;onDescribe:()=>void;
+export function NetworkExplorer({onContinue,onOutreach,records,contacted,canKeepTherapist,initialPicked=[]}:{
+  onContinue:(needs:Needs,ids:string[],nearby:Provider[],id?:string)=>void;
   onOutreach:(location:string,matches:Provider[],mandarin:boolean)=>void;records:MedicalRecords|null;contacted:number;canKeepTherapist:boolean;initialPicked?:string[];
 }) {
   const [center,setCenter] = useState("Park Slope");
   const [where,setWhere] = useState(center);
   const [radius,setRadius] = useState(5);
   const [picked,setPicked] = useState<string[]>(initialPicked);
+  const [description,setDescription] = useState("");
+  const [descriptionTraits,setDescriptionTraits] = useState<string[]>([]);
+  const [descriptionLocation,setDescriptionLocation] = useState("");
+  const [searchNote,setSearchNote] = useState("");
   const [price,setPrice] = useState(defaultPrice);
   const [filters,setFilters] = useState(false);
   const [followMap,setFollowMap] = useState(true);
@@ -194,12 +198,24 @@ export function NetworkExplorer({onContinue,onDescribe,onOutreach,records,contac
   }
   function tryLeo() {
     setPicked(leo);setPrice(defaultPrice);setCenter("Park Slope");setWhere("Park Slope");setRadius(5);
+    setDescription("");setDescriptionTraits([]);setDescriptionLocation("");setSearchNote("");
     resetViewport();
+  }
+  function describeSearch() {
+    const {traits,location} = parseExplorerSearch(description);
+    const prior = picked.filter((label) => !descriptionTraits.includes(label) &&
+      !(traits.some((trait) => findTrait(trait)?.group==="gender") && findTrait(label)?.group==="gender"));
+    const added = traits.filter((label) => !prior.includes(label));
+    setDescriptionTraits(added);
+    setPicked([...prior,...added]);
+    if (location || descriptionLocation) changePlace(location || "Park Slope");
+    setDescriptionLocation(location);
+    setSearchNote(traits.length || location ? "Review the filters below. Remove anything that doesn’t fit." : "No supported filters found. Try a care need, language, visit format, or neighborhood.");
   }
   function changePlace(text:string) {
     setWhere(text);
     const place = locations.find(({name}) => name.toLowerCase()===text.trim().toLowerCase());
-    if (place && place.name!==center) {setCenter(place.name);resetViewport();}
+    if (place && place.name!==center) {setDescriptionLocation("");setCenter(place.name);resetViewport();}
   }
   function compare(id?:string,keep=false) {onContinue(needsFrom(picked,center),keep ? [] : [...matchIds],result.nearby,id);}
   const share = result.nearby.length ? result.remaining.length/result.nearby.length : 0;
@@ -216,20 +232,28 @@ export function NetworkExplorer({onContinue,onDescribe,onOutreach,records,contac
         <button type="button" ref={filterButton} className="explorer-filter-button" aria-haspopup="dialog" onClick={() => setFilters(true)}><SlidersHorizontal size={17}/> Filters{filterCount>0 && <span>{filterCount}</span>}</button>
       </div>
     </header>
+    <form className="explorer-description" onSubmit={(event) => {event.preventDefault();describeSearch();}}>
+      <label htmlFor="therapist-description">Describe the therapist you want</label>
+      <div><input id="therapist-description" className="short-input" value={description} maxLength={260}
+        onChange={(event) => {setDescription(event.target.value);setSearchNote("");}} placeholder="In-person ADHD care near Park Slope, evenings, speaks Mandarin"/>
+        <button className="button primary" type="submit" disabled={!description.trim()}><Search size={16}/> Search</button></div>
+      {searchNote && <small className="fine-print" role="status">{searchNote}</small>}
+    </form>
     <div className="explorer-summary">
       <div className="explorer-totals" aria-live="polite">
         <span className="explorer-dial" style={{background:`conic-gradient(#7656ef 0 ${share*100}%, #e9e2f7 ${share*100}% 100%)`}}><strong>{result.remaining.length}</strong></span>
         <div><strong>{result.remaining.length===1 ? "1 therapist fits" : `${result.remaining.length} therapists fit`}</strong><div className="network-totals"><span>{result.network} in network</span><span>{result.outOfNetwork} out of network</span></div></div>
       </div>
-      <div className="explorer-shortcuts"><button type="button" className="subtle" onClick={onDescribe}>Describe in your own words</button>
-        <button type="button" className="button secondary" onClick={tryLeo}><Sparkles size={15}/> Try Leo</button></div>
+      <div className="explorer-shortcuts"><button type="button" className="button secondary" onClick={tryLeo}><Sparkles size={15}/> Try Leo</button></div>
     </div>
     <div className="explorer-records">
       <div>{records ? <div className="criteria-tags">{records.documented.map((label) => <span key={label}>{label}<FilterSource records={records} label={label}/></span>)}</div> : <span className="fine-print">Checking the directory is only the first step.</span>}</div>
       <div className="explorer-shortcuts">{records && canKeepTherapist && <button type="button" className="subtle" onClick={() => compare(records.therapistId,true)}>Compare my current therapist</button>}
         <button type="button" className="button secondary" onClick={() => onOutreach(center,result.remaining,picked.includes("Mandarin") || Boolean(records?.familyContext))}>{contacted ? `View outreach log (${contacted})` : "Reach out for me"}</button></div>
     </div>
-    {filterCount>0 && <div className="explorer-applied" aria-label="Applied filters">{picked.map((label) => <button type="button" key={label} aria-label={`Remove ${label}`} onClick={() => setPicked((prior) => prior.filter((item) => item!==label))}>{label}<X size={13}/></button>)}
+    {(filterCount>0 || descriptionLocation) && <div className="explorer-applied" aria-label="Applied filters">
+      {descriptionLocation && <button type="button" aria-label={`Remove ${descriptionLocation}`} onClick={() => {changePlace("Park Slope");setDescriptionLocation("");}}>Near {descriptionLocation}<X size={13}/></button>}
+      {picked.map((label) => <button type="button" key={label} aria-label={`Remove ${label}`} onClick={() => setPicked((prior) => prior.filter((item) => item!==label))}>{label}<X size={13}/></button>)}
       {customPrice(price) && <button type="button" aria-label="Remove price range" onClick={() => setPrice(defaultPrice)}>${price.min} to ${price.max}<X size={13}/></button>}</div>}
     <div className="explorer-results">
       <div className="explorer-list">

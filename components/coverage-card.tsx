@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, Camera, CheckCircle2, CreditCard, Pencil } from "lucide-react";
 import { eligibilityOf, lookupMember, sampleCards, saveCoverage, type Coverage } from "../lib/coverage";
 import { insurers } from "../lib/model";
+import { BenefitsCalculator } from "./benefits-calculator";
 
 export function InsuranceCard({ coverage }: { coverage: Coverage }) {
   return <div className={`insurance-card card-${coverage.insurer}`}>
@@ -38,6 +39,7 @@ export function BenefitsEligibility({coverage,onContinue,onChange}: {coverage:Co
       <button type="button" className="subtle" onClick={onChange}><Pencil size={14}/> Change insurance</button></div>
       <dl className="eligibility-rows">{rows.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
     <p className="fine-print">Sample eligibility only. Confirm your actual benefits with your health plan.</p>
+    <BenefitsCalculator key={coverage.memberId} coverage={coverage}/>
     <div className="screen-actions"><button type="button" className="button primary" onClick={onContinue}>Find a therapist <ArrowRight size={16}/></button></div>
   </section>;
 }
