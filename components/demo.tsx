@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, CreditCard, FolderOpen, HeartHandshake, Search, UserRound } from "lucide-react";
 import { Landing, Walkthrough, type PatientStep } from "./benefitflow";
 import { BenefitsEligibility, CoverageCapture, InsuranceAdded } from "./coverage-card";
@@ -13,8 +13,8 @@ import { buildPacket } from "../lib/case";
 import { interpret } from "../lib/interpret";
 import { networkGap, rankProviders } from "../lib/match";
 import { emptyPlan, providers, type Needs, type Plan } from "../lib/model";
-import { createCase, dateOnly } from "../lib/portal";
-import { planOf, useCoverage } from "../lib/coverage";
+import { compose, createCase, dateOnly, sendMessage } from "../lib/portal";
+import { lookupMember, planOf, sampleCards, saveCoverage, useCoverage } from "../lib/coverage";
 import { updatePatientCases, usePatientCases } from "../lib/portal-store";
 import { RecordsStep } from "./medical-records";
 import { OutreachProgress } from "./outreach";
@@ -30,9 +30,30 @@ type Draft = { providerId: string; caseId:string; parts: ReturnType<typeof build
 type Evidence = Parameters<typeof CaseExplanation>[0]["checked"];
 
 const backLinks:Record<PatientStep,Screen> = {results:"explore",case:"results",packet:"case",send:"packet",updates:"portal",questions:"updates"};
+const sampleCaseId = "demo-tracker";
+const demoCoverage = lookupMember(sampleCards[0].memberId)!;
+
+function readLinkedView(): Screen {
+  const view = new URLSearchParams(window.location.search).get("view");
+  if (view==="workspace" || view==="tracker") return "portal";
+  if (view==="explorer") return "explore";
+  return view==="insights" ? "insights" : "home";
+}
+const subscribeToLinkedView = () => () => {};
+
+function makeSampleCase() {
+  const day = dateOnly(new Date());
+  const draft = createCase(sampleCaseId,sampleRecords.therapistName,planOf(demoCoverage),[
+    {title:"Request letter",content:"Please review this sample request to continue in-person ADHD care with my current therapist at in-network cost sharing."},
+    {title:"Clinical need",content:sampleRecords.summary},
+  ],[0,1],day);
+  return sendMessage(draft,compose(draft,"request"),day);
+}
 
 export default function Demo() {
-  const [screen,setScreen] = useState<Screen>("home");
+  const linkedView = useSyncExternalStore<Screen>(subscribeToLinkedView,readLinkedView,() => "home");
+  const [selectedScreen,setScreen] = useState<Screen|null>(null);
+  const screen = selectedScreen ?? linkedView;
   const [patientStep,setPatientStep] = useState<PatientStep|null>(null);
   const [signedIn,setSignedIn] = useState(false);
   const [recordsReviewed,setRecordsReviewed] = useState(false);
@@ -42,14 +63,20 @@ export default function Demo() {
   const [nearby,setNearby] = useState<Provider[]>([]);
   const [needs,setNeeds] = useState<Needs>(() => interpret("").needs);
   const coverage = useCoverage();
+  useEffect(() => {
+    if (selectedScreen===null && linkedView==="explore" && !coverage) saveCoverage(demoCoverage);
+  },[coverage,linkedView,selectedScreen]);
   const plan = useMemo<Plan>(() => coverage ? planOf(coverage) : emptyPlan,[coverage]);
   const [filter,setFilter] = useState<Filter>("all");
   const [selected,setSelected] = useState("");
   const [explorerMatchIds,setExplorerMatchIds] = useState<Set<string>|null>(null);
   const [checked,setChecked] = useState<Evidence>([]);
   const [draft,setDraft] = useState<Draft|null>(null);
-  const [caseId,setCaseId] = useState<string|null>(null);
-  const cases = usePatientCases();
+  const [selectedCaseId,setCaseId] = useState<string|null>();
+  const caseId = selectedCaseId===undefined ? linkedView==="portal" ? sampleCaseId : null : selectedCaseId;
+  const savedCases = usePatientCases();
+  const sampleCase = useMemo(() => linkedView==="portal" ? makeSampleCase() : null,[linkedView]);
+  const cases = sampleCase && !savedCases.some((item) => item.id===sampleCaseId) ? [...savedCases,sampleCase] : savedCases;
   const activeCase = cases.find((item) => item.id===caseId);
   const main = useRef<HTMLElement>(null);
   const previousScreen = useRef(screen);
@@ -91,7 +118,9 @@ export default function Demo() {
     go("portal");
   }
   function updateCase(item:NonNullable<typeof activeCase>) {
-    updatePatientCases((prior) => prior.map((saved) => saved.id===item.id ? item : saved));
+    updatePatientCases((prior) => prior.some((saved) => saved.id===item.id)
+      ? prior.map((saved) => saved.id===item.id ? item : saved)
+      : item.id===sampleCaseId ? [...prior,item] : prior);
   }
   function clearCase() { setDraft(null);setChecked([]); }
 
